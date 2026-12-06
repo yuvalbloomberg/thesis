@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="קידוד תזה">
+<meta name="theme-color" content="#1a3a5c">
+<title>קידוד תזה — v1.0</title>
+<style>
+:root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,"Segoe UI",Heebo,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:var(--ac);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+header h1{font-size:16px;font-weight:600;flex:1}
+#sync{font-size:12px;opacity:.85}
+#codesBtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
+main{padding:12px 12px 90px;max-width:1100px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--sf);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;padding:9px 2px 8px;font-size:12px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:19px;line-height:1}
+nav button.on{color:var(--ac);font-weight:600}
+@media(min-width:900px){nav{position:sticky;top:52px;bottom:auto;border-top:none;border-bottom:1px solid var(--bd);max-width:none}nav button{flex-direction:row;justify-content:center;gap:6px;font-size:14px;padding:11px}main{padding-bottom:40px}}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.card h2{font-size:15px;font-weight:600;margin-bottom:8px}
+.card h3{font-size:14px;font-weight:600;margin:10px 0 6px}
+.mu{color:var(--mu)}.sm{font-size:13px}.xs{font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:140px}
+input[type=text],input[type=url],input[type=password],input[type=number],input[type=search],select,textarea{width:100%;border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:var(--sf);outline:none;font-size:15px}
+textarea{resize:vertical;line-height:1.6}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+.row>select,.row>input{width:auto}
+.btn{border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.btn.s{background:var(--sf);color:var(--ac)}
+.btn.g{background:var(--gr);border-color:var(--gr)}
+.btn.d{background:var(--sf);color:var(--rd);border-color:var(--rd)}
+.btn.t{background:none;border:none;color:var(--ac);padding:6px 8px}
+.btn:disabled{opacity:.45}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--bd);background:var(--sf);border-radius:14px;padding:2px 9px;font-size:13px;margin:2px;white-space:nowrap}
+.chip.c{background:var(--acl);border-color:#b8cbe0;color:var(--ac)}
+.chip.m{background:var(--sf2);color:var(--mu)}
+.chip.w{background:var(--orl);border-color:#e2b98a;color:var(--or)}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.chip .x{border:none;background:none;color:inherit;font-size:14px;padding:0 0 0 2px}
+.rc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.rc.pend{border:1px dashed var(--or);background:#fffaf2}
+.rc .meta{font-size:12px;color:var(--mu);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.rc .txt{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rc .note{font-size:12px;color:var(--mu);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+table.g{border-collapse:collapse;width:100%;font-size:13px}
+table.g th,table.g td{border:1px solid var(--bd);padding:5px 6px;text-align:center}
+table.g th{background:var(--sf2);font-weight:500;font-size:12px}
+table.g td.l{text-align:right;white-space:nowrap}
+table.g td.n{cursor:pointer}
+.scroll{overflow-x:auto}
+.bar{height:8px;background:var(--ac);border-radius:4px;display:inline-block;vertical-align:middle}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow-y:auto;border-radius:14px 14px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.modal{align-items:center}.sheet{border-radius:14px}}
+.sheet .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;position:sticky;top:-14px;background:var(--bg);padding:6px 0;z-index:2}
+.sheet .hd h2{flex:1;font-size:16px}
+.lbl{font-size:12px;color:var(--mu);margin:8px 0 3px;font-weight:500}
+.ci{padding:8px 4px;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:flex-start}
+.ci .ab{font-weight:700;color:var(--ac);min-width:38px}
+.ci .nm{flex:1}
+.ci .us{font-size:12px;color:var(--mu);margin-top:3px;display:none}
+.ci.open .us{display:block}
+.ci.sel{background:var(--acl)}
+.grp{font-size:12px;font-weight:600;color:var(--mu);margin:12px 0 2px;letter-spacing:.03em}
+#reader{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;font-size:16px;line-height:1.8;user-select:text;-webkit-user-select:text}
+#reader p{margin-bottom:10px}
+#reader .pgno{font-size:12px;color:var(--hi);border-top:1px dashed var(--bd);margin:14px 0 6px;padding-top:4px}
+#reader[dir=ltr]{text-align:left}
+#selBar{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:none}
+#selBar.on{display:block}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:.92}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.empty{padding:18px;text-align:center;color:var(--mu);background:var(--sf);border:1px dashed var(--bd);border-radius:var(--r)}
+.spin::after{content:'';display:inline-block;width:12px;height:12px;border:2px solid #c9cfd8;border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;margin-right:6px;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sug{background:var(--orl);border:1px dashed #d9922b;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}
+.kv{display:grid;grid-template-columns:1fr;gap:4px}
+.pill{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--sf2);color:var(--mu)}
+.pill.hi{background:var(--rdl);color:var(--rd)}
+.pill.ok{background:var(--grl);color:var(--gr)}
+.pill.wp{background:var(--orl);color:var(--or)}
+</style>
+</head>
+<body>
+<header><h1>קידוד תזה</h1><span id="sync"></span><button id="codesBtn" onclick="openPicker(null)">קודים</button></header>
+<nav id="nav">
+  <button data-v="dash" onclick="go('dash')"><span class="i">◎</span>תמונה</button>
+  <button data-v="rows" onclick="go('rows')"><span class="i">☰</span>שורות</button>
+  <button data-v="code" onclick="go('code')"><span class="i">＋</span>קידוד</button>
+  <button data-v="read" onclick="go('read')"><span class="i">▤</span>קריאה</button>
+  <button data-v="more" onclick="go('more')"><span class="i">⋯</span>עוד</button>
+</nav>
+<main id="main"></main>
+<div id="selBar"><button class="btn g" onclick="codeSelection()">קודד את הקטע המסומן</button></div>
+<div class="modal" id="m1"><div class="sheet" id="m1s"></div></div>
+<div class="modal" id="m2"><div class="sheet" id="m2s"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const VER='v1.0';
+// ───────────── config ─────────────
+const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
+  get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
+const TABLES=['codes','docs','rows','sources','findings','tasks','funding','hints','settings'];
+const S={};TABLES.forEach(t=>S[t]=[]);
+let VIEW='dash',SUB='codes';
+const MARKS=['?','סוגר','לא פוענח','ללא סימון','סימון אחר'];
+const LAYERS=['אות','עיבוד','החלטה','יריב','למידה','משתנה תלוי','רקע','מטא'];
+const SRC_STATUS=['לא נבדק','לקרוא','בקריאה','קודד','נדחה'];
+const SRC_TYPES=['מסמך רשמי','פרוטוקול','דוח','מחקר','עיתונות','ראיון','נאום','ספר','רשת חברתית','אחר'];
+const OFFICIAL=['מסמך רשמי','פרוטוקול','דוח'];
+const F_STATUS=['מתגבש','מבוסס','חסר מקור רשמי'];
+// ───────────── utils ─────────────
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms||2200)}
+const byId=(t,id)=>S[t].find(x=>x.id===id);
+const setting=id=>byId('settings',id)||{};
+const stressList=()=>setting('stress').items||[];
+const hypList=()=>setting('hyps').items||[];
+const stressName=n=>{const s=stressList().find(x=>x.n==n);return s?`${s.n}. ${s.name} (${s.years})`:'—'};
+const stressShort=n=>{const s=stressList().find(x=>x.n==n);return s?`${s.n} ${s.name}`:'ללא נקודה'};
+function normUrl(u){return String(u||'').trim().replace(/[#?].*$/,'').replace(/\/+$/,'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').toLowerCase()}
+function norm(s){return String(s||'').replace(/[֑-ׇ]/g,'').replace(/[״”“"]/g,'"').replace(/[׳’‘']/g,"'").toLowerCase()}
+// ───────────── IndexedDB cache ─────────────
+const idb={db:null,open(){return new Promise(r=>{try{const q=indexedDB.open('thesis-coder',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})},
+  get(k){return new Promise(r=>{if(!this.db)return r(null);const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})},
+  set(k,v){return new Promise(r=>{if(!this.db)return r();const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=r;tx.onerror=r})}};
+// ───────────── API ─────────────
+async function api(path,body,opt){
+  if(!CFG.api)throw new Error('לא הוגדרה כתובת השרת — עבור ל"עוד" ← הגדרות');
+  const o={method:body?'POST':'GET',headers:{'X-Token':CFG.token}};
+  if(body){o.headers['Content-Type']='application/json';o.body=typeof body==='string'?body:JSON.stringify(body)}
+  const r=await fetch(CFG.api+path,o);
+  if(opt&&opt.raw)return r;
+  let j;try{j=await r.json()}catch(e){throw new Error('תשובה לא תקינה מהשרת ('+r.status+')')}
+  if(!r.ok||j.error)throw new Error((j.error&&(j.error.message||j.error))||('שגיאה '+r.status));
+  return j;
+}
+// write queue (survives offline / reload)
+let Q=JSON.parse(localStorage.getItem('tc_queue')||'[]'),flushing=false;
+function saveQ(){localStorage.setItem('tc_queue',JSON.stringify(Q));syncLabel()}
+function syncLabel(){$('sync').textContent=Q.length?`⏳ ${Q.length} ממתינים לשמירה`:(navigator.onLine?'✓ נשמר':'לא מחובר')}
+async function flush(){
+  if(flushing||!Q.length)return;flushing=true;
+  try{while(Q.length){const op=Q[0];await api(op.path,op.body);Q.shift();saveQ()}}
+  catch(e){console.warn(e);setTimeout(flush,8000)}
+  flushing=false;syncLabel();cacheAll();
+}
+window.addEventListener('online',flush);
+function put(table,items,note){
+  items=Array.isArray(items)?items:[items];
+  items.forEach(it=>{const i=S[table].findIndex(x=>x.id===it.id);if(i>=0)S[table][i]=it;else S[table].push(it)});
+  for(let i=0;i<items.length;i+=150)Q.push({path:'/api/put',body:{table,items:items.slice(i,i+150),note:note||''}});
+  saveQ();flush();
+}
+function del(table,ids,note){
+  S[table]=S[table].filter(x=>!ids.includes(x.id));
+  Q.push({path:'/api/del',body:{table,ids,note:note||''}});saveQ();flush();
+}
+async function cacheAll(){const o={};TABLES.forEach(t=>o[t]=S[t]);await idb.set('data',o)}
+async function loadAll(silent){
+  if(!CFG.api||!CFG.token)return false;
+  $('sync').textContent='טוען...';
+  try{
+    const out={};
+    await Promise.all(TABLES.map(async t=>{
+      const arr=[];let off=0;
+      while(true){const j=await api(`/api/list?table=${t}&offset=${off}&limit=400`);j.items.forEach(s=>{try{arr.push(JSON.parse(s))}catch(e){}});if(!j.more)break;off+=400}
+      out[t]=arr;
+    }));
+    // keep local items that are still waiting in the queue
+    TABLES.forEach(t=>{S[t]=out[t]});
+    Q.forEach(op=>{if(op.path==='/api/put')op.body.items.forEach(it=>{const a=S[op.body.table];const i=a.findIndex(x=>x.id===it.id);if(i>=0)a[i]=it;else a.push(it)});if(op.path==='/api/del')S[op.body.table]=S[op.body.table].filter(x=>!op.body.ids.includes(x.id))});
+    indexAll();await cacheAll();syncLabel();return true;
+  }catch(e){if(!silent)toast('טעינה מהשרת נכשלה: '+e.message,4000);syncLabel();return false}
+}
+// ───────────── indexes / derived ─────────────
+let CODE={},HYPCODES={};
+function indexAll(){
+  CODE={};S.codes.forEach(c=>CODE[c.id]=c);
+  S.rows.sort((a,b)=>(a.num||0)-(b.num||0));
+  S.codes.sort((a,b)=>(a.sort||999)-(b.sort||999));
+}
+const cName=c=>CODE[c]?`${CODE[c].name} (${c})`:c;
+function rowHyps(r){const s=new Set();(r.codes||[]).forEach(c=>{const k=CODE[c];if(k&&k.hyp)k.hyp.split(/[;,]\s*/).forEach(h=>{h=h.trim();if(h&&h!=='—')s.add(h)})});return [...s]}
+function rowPillars(r){const s=new Set();(r.codes||[]).forEach(c=>{if(/^ק[1-4]$/.test(c))s.add(c);if(c==='חר')s.add('ק3')});return [...s]}
+const approved=()=>S.rows.filter(r=>r.status!=='pending');
+const docName=id=>{const d=byId('docs',id);return d?d.title:''};
+const docShort=id=>{const d=byId('docs',id);return d?(d.short||d.title.split('—')[0].trim().slice(0,30)):''};
+function nextNum(){return S.rows.reduce((m,r)=>Math.max(m,r.num||0),0)+1}
+// ───────────── navigation ─────────────
+function go(v,opts){VIEW=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render(opts);window.scrollTo(0,0)}
+function render(opts){
+  $('selBar').classList.remove('on');
+  if(!CFG.api||!CFG.token){VIEW='more';SUB='settings'}
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
+  ({dash:vDash,rows:vRows,code:vCode,read:vRead,more:vMore})[VIEW](opts||{});
+}
+// ───────────── modal helpers ─────────────
+function modal(n,html){const m=$('m'+n);$('m'+n+'s').innerHTML=html;m.classList.add('open');m.onclick=e=>{if(e.target===m)closeM(n)}}
+function closeM(n){$('m'+n).classList.remove('open')}
+// ═════════════ DASHBOARD ═════════════
+let TREND=JSON.parse(localStorage.getItem('tc_trend')||'["גד","סח","הכ"]');
+function vDash(){
+  const A=approved(),P=S.rows.length-A.length,st=stressList(),hy=hypList();
+  const cnt={};st.forEach(s=>{cnt[s.n]={}});
+  const pil={};st.forEach(s=>pil[s.n]={});
+  A.forEach(r=>{if(!cnt[r.stress])return;rowHyps(r).forEach(h=>cnt[r.stress][h]=(cnt[r.stress][h]||0)+1);rowPillars(r).forEach(p=>pil[r.stress][p]=(pil[r.stress][p]||0)+1)});
+  const tot=h=>A.filter(r=>rowHyps(r).includes(h)).length;
+  const maxP=Math.max(1,...st.map(s=>Math.max(0,...['ק1','ק2','ק3','ק4'].map(p=>pil[s.n][p]||0))));
+  const shade=v=>v?`background:rgba(26,58,92,${(.08+.5*v/maxP).toFixed(2)});${v/maxP>.55?'color:#fff':''}`:'';
+  const trow=c=>{const v=st.map(s=>A.filter(r=>r.stress==s.n&&(r.codes||[]).includes(c)).length);const m=Math.max(1,...v);return `<tr><td class="l">${esc(cName(c))} <button class="btn t xs" onclick="TREND=TREND.filter(x=>x!=='${c}');saveTrend()">✕</button></td>${v.map((x,i)=>`<td class="n" onclick="go('rows',{stress:${st[i].n},code:'${c}'})">${x||''}${x?`<br><span class="bar" style="width:${Math.round(26*x/m)}px"></span>`:''}</td>`).join('')}</tr>`};
+  const srcSt={};S.sources.forEach(s=>srcSt[s.status]=(srcSt[s.status]||0)+1);
+  const fs=S.findings.map(f=>findingStats(f));
+  $('main').innerHTML=`
+  <div class="card"><div class="row"><div class="grow"><b>${A.length}</b> שורות מקודדות · ${P?`<a href="#" onclick="go('code');return false"><b>${P}</b> ממתינות לאישור</a> · `:''}${S.docs.length} מסמכים · ${S.sources.length} מקורות ברשימת הקריאה</div><button class="btn s" onclick="refresh()">רענן</button></div>
+  <div class="xs mu" style="margin-top:4px">${SRC_STATUS.map(s=>`${s}: ${srcSt[s]||0}`).join(' · ')}</div></div>
+  <div class="card"><h2>השערות לפי נקודת שבר</h2><div class="xs mu" style="margin-bottom:6px">מספר השורות שמזינות כל השערה, לפי מיפוי הקודים. נגיעה במספר פותחת את השורות.</div>
+  <div class="scroll"><table class="g"><tr><th>נקודת שבר</th>${hy.map(h=>`<th title="${esc(h.name)}">${esc(h.id)}</th>`).join('')}</tr>
+  ${st.map(s=>`<tr><td class="l">${esc(stressShort(s.n))}</td>${hy.map(h=>{const v=cnt[s.n][h.id]||0;return `<td class="n" onclick="go('rows',{stress:${s.n},hyp:'${h.id}'})">${v||''}</td>`}).join('')}</tr>`).join('')}
+  <tr><th>סה"כ</th>${hy.map(h=>`<th>${tot(h.id)}</th>`).join('')}</tr></table></div></div>
+  <div class="card"><h2>עמודי התווך לאורך הזמן</h2><div class="xs mu" style="margin-bottom:6px">עוצמת הצבע לפי מספר השורות שמתעדות את ההנחה (חזרת הרשות נספרת בק3).</div>
+  <div class="scroll"><table class="g"><tr><th>נקודת שבר</th>${['ק1','ק2','ק3','ק4'].map(p=>`<th>${esc(cName(p))}</th>`).join('')}</tr>
+  ${st.map(s=>`<tr><td class="l">${esc(stressShort(s.n))}</td>${['ק1','ק2','ק3','ק4'].map(p=>{const v=pil[s.n][p]||0;return `<td class="n" style="${shade(v)}" onclick="go('rows',{stress:${s.n},pillar:'${p}'})">${v||''}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+  <div class="card"><h2>מגמות של קודים</h2><div class="scroll"><table class="g"><tr><th>קוד</th>${st.map(s=>`<th>${s.n}</th>`).join('')}</tr>${TREND.map(trow).join('')}</table></div>
+  <button class="btn s" style="margin-top:8px" onclick="openPicker(c=>{if(!TREND.includes(c)){TREND.push(c);saveTrend()}},{single:true})">+ הוסף קוד למגמות</button></div>
+  <div class="card"><h2>ממצאים</h2>${S.findings.length?S.findings.map((f,i)=>`<div class="rc" onclick="editFinding('${f.id}')"><div class="meta"><span>${esc(stressShort(f.stress))}</span><span>${esc(f.hyp||'')}</span><span class="pill ${fs[i].gap?'hi':f.status==='מבוסס'?'ok':'wp'}">${fs[i].gap?'חסר מקור רשמי':esc(f.status||'מתגבש')}</span><span>בעד ${fs[i].sup} · נגד ${fs[i].con}</span></div><div class="txt">${esc(f.text)}</div></div>`).join(''):'<div class="empty">אין עדיין ממצאים. ממצא הוא משפט קצר שמקושר לשורות שתומכות בו ולשורות שסותרות אותו.</div>'}
+  <button class="btn s" onclick="editFinding(null)">+ ממצא חדש</button></div>`;
+}
+function saveTrend(){localStorage.setItem('tc_trend',JSON.stringify(TREND));vDash()}
+async function refresh(){if(await loadAll())render(),toast('עודכן')}
+function findingStats(f){
+  let sup=0,con=0,prim=0;
+  S.rows.forEach(r=>(r.findings||[]).forEach(l=>{if(l.id!==f.id)return;if(l.role==='נגד')con++;else{sup++;const d=byId('docs',r.doc);if(d&&d.primary)prim++}}));
+  return {sup,con,prim,gap:sup>0&&!prim};
+}
+// ═════════════ ROWS ═════════════
+let RF={q:'',doc:'',stress:'',codes:[],hyp:'',pillar:'',status:'',lim:60};
+function vRows(o){
+  if(o&&Object.keys(o).length){RF={q:'',doc:'',stress:'',codes:[],hyp:'',pillar:'',status:'',lim:60};if(o.stress)RF.stress=String(o.stress);if(o.code)RF.codes=[o.code];if(o.hyp)RF.hyp=o.hyp;if(o.pillar)RF.pillar=o.pillar;if(o.status)RF.status=o.status}
+  const list=filterRows();
+  $('main').innerHTML=`<div class="card">
+   <div class="row"><input type="search" class="grow" placeholder="חיפוש בטקסט, בהערה ובמקור" value="${esc(RF.q)}" oninput="RF.q=this.value;RF.lim=60;drawRows()"></div>
+   <div class="row" style="margin-top:6px">
+    <select onchange="RF.doc=this.value;drawRows()"><option value="">כל המסמכים</option>${S.docs.map(d=>`<option value="${d.id}"${RF.doc===d.id?' selected':''}>${esc(docShort(d.id))}</option>`).join('')}</select>
+    <select onchange="RF.stress=this.value;drawRows()"><option value="">כל נקודות השבר</option>${stressList().map(s=>`<option value="${s.n}"${RF.stress==s.n?' selected':''}>${esc(stressShort(s.n))}</option>`).join('')}</select>
+    <select onchange="RF.hyp=this.value;drawRows()"><option value="">כל ההשערות</option>${hypList().map(h=>`<option value="${h.id}"${RF.hyp===h.id?' selected':''}>${esc(h.id)}</option>`).join('')}</select>
+    <select onchange="RF.status=this.value;drawRows()"><option value="">כל המצבים</option><option value="approved"${RF.status==='approved'?' selected':''}>מאושר</option><option value="pending"${RF.status==='pending'?' selected':''}>ממתין לאישור</option><option value="marks"${RF.status==='marks'?' selected':''}>עם ? / לא פוענח</option></select>
+    <button class="btn s" onclick="openPicker(c=>{if(!RF.codes.includes(c))RF.codes.push(c);drawRows()},{single:true})">+ סינון לפי קוד</button>
+   </div><div id="rfCodes" class="row" style="margin-top:4px"></div></div><div id="rowList"></div>`;
+  drawRows();
+}
+function filterRows(){
+  const q=norm(RF.q);
+  return S.rows.filter(r=>{
+    if(RF.doc&&r.doc!==RF.doc)return false;
+    if(RF.stress&&String(r.stress)!==String(RF.stress))return false;
+    if(RF.status==='approved'&&r.status==='pending')return false;
+    if(RF.status==='pending'&&r.status!=='pending')return false;
+    if(RF.status==='marks'&&!(r.codes||[]).some(c=>c==='?'||c==='לא פוענח'))return false;
+    if(RF.codes.length&&!RF.codes.every(c=>(r.codes||[]).includes(c)))return false;
+    if(RF.hyp&&!rowHyps(r).includes(RF.hyp))return false;
+    if(RF.pillar&&!rowPillars(r).includes(RF.pillar))return false;
+    if(q&&!norm((r.text||'')+' '+(r.note||'')+' '+(r.sourceRef||'')+' '+(r.page||'')).includes(q))return false;
+    return true;
+  });
+}
+function rowCard(r){
+  return `<div class="rc${r.status==='pending'?' pend':''}" onclick="editRow('${r.id}')">
+   <div class="meta"><b>#${r.num||''}</b><span>${esc(docShort(r.doc))}${r.page?` · עמ' ${esc(r.page)}`:''}</span><span>${esc(stressShort(r.stress))}</span>${r.period?`<span>${esc(r.period)}</span>`:''}${r.status==='pending'?'<span class="pill wp">ממתין לאישור</span>':''}${r.textType==='summary'?'<span class="pill">סיכום</span>':''}</div>
+   <div>${(r.codes||[]).map(c=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(MARKS.includes(c)?c:c)}</span>`).join('')}</div>
+   <div class="txt">${esc(r.text)}</div>${r.note?`<div class="note">${esc(r.note)}</div>`:''}</div>`;
+}
+function drawRows(){
+  const c=$('rfCodes');if(c)c.innerHTML=RF.codes.map(x=>`<span class="chip on">${esc(cName(x))}<button class="x" onclick="RF.codes=RF.codes.filter(y=>y!=='${x}');drawRows()">✕</button></span>`).join('');
+  const list=filterRows();
+  $('rowList').innerHTML=`<div class="xs mu" style="margin:4px 2px 8px">${list.length} שורות</div>`+(list.length?list.slice(0,RF.lim).map(rowCard).join(''):'<div class="empty">אין שורות שמתאימות לסינון</div>')+(list.length>RF.lim?`<button class="btn s" style="width:100%" onclick="RF.lim+=100;drawRows()">עוד ${Math.min(100,list.length-RF.lim)}</button>`:'');
+}
+// ───────────── row editor ─────────────
+let ER=null;
+function newRow(p){return Object.assign({id:uid('r'),num:nextNum(),doc:'',page:'',chapter:'',codes:[],text:'',textType:'quote',period:'',stress:null,sourceRef:'',note:'',status:'approved',struct:{},findings:[],created:Date.now()},p||{})}
+function editRow(id,fresh){
+  ER=JSON.parse(JSON.stringify(fresh||byId('rows',id)));if(!ER)return;
+  ER._isNew=!!fresh;drawEditor();
+}
+function drawEditor(){
+  const r=ER;
+  const sCodes=(r.codes||[]).filter(c=>CODE[c]&&(CODE[c].struct||[]).length);
+  modal(1,`<div class="hd"><h2>${r._isNew?'שורה חדשה':'שורה #'+(r.num||'')}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  ${r.status==='pending'?`<div class="sug">שורה שממתינה לאישור. בדוק את הקודים ואת התמלול, ואז אשר.${r.aiUncertain&&r.aiUncertain.length?`<br><b>סימונים לא ודאיים:</b> ${r.aiUncertain.map(u=>esc(`"${u.raw}" — אולי ${(u.options||[]).map(cName).join(' / ')}`)).join('; ')}`:''}</div>`:''}
+  <div class="lbl">קודים</div><div id="erCodes">${(r.codes||[]).map((c,i)=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(cName(c))}<button class="x" onclick="ER.codes.splice(${i},1);drawEditor()">✕</button></span>`).join('')}<button class="btn s" style="padding:3px 10px" onclick="openPicker(c=>{if(!ER.codes.includes(c))ER.codes.push(c);drawEditor()},{single:true})">+ קוד</button>
+  <button class="btn t" onclick="aiSuggestCodes()">✨ הצע קודים</button></div><div id="erSug"></div>
+  ${sCodes.map(c=>`<div class="card" style="margin-top:8px"><b class="sm">${esc(cName(c))}</b>${CODE[c].struct.map(f=>`<div class="lbl">${esc(f)}</div><input type="text" value="${esc(((r.struct||{})[c]||{})[f]||'')}" oninput="(ER.struct[${JSON.stringify(c)}]=ER.struct[${JSON.stringify(c)}]||{})[${JSON.stringify(f)}]=this.value">`).join('')}</div>`).join('')}
+  <div class="lbl">טקסט ${r.textType==='summary'?'(סיכום שלי)':'(ציטוט מדויק)'}</div><textarea rows="7" oninput="ER.text=this.value">${esc(r.text)}</textarea>
+  <div class="row" style="margin-top:4px"><label class="sm"><input type="checkbox" ${r.textType==='summary'?'checked':''} onchange="ER.textType=this.checked?'summary':'quote';drawEditor()"> זה סיכום שלי ולא ציטוט</label></div>
+  <div class="row"><div class="grow"><div class="lbl">מסמך</div><select onchange="ER.doc=this.value">${S.docs.map(d=>`<option value="${d.id}"${r.doc===d.id?' selected':''}>${esc(docShort(d.id))}</option>`).join('')}</select></div>
+  <div style="width:110px"><div class="lbl">עמוד</div><input type="text" value="${esc(r.page)}" oninput="ER.page=this.value"></div></div>
+  <div class="row"><div class="grow"><div class="lbl">נקודת שבר</div><select onchange="ER.stress=this.value?+this.value:null"><option value="">—</option>${stressList().map(s=>`<option value="${s.n}"${r.stress==s.n?' selected':''}>${esc(stressName(s.n))}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">תקופה</div><input type="text" value="${esc(r.period)}" oninput="ER.period=this.value"></div></div>
+  <div class="lbl">פרק</div><input type="text" value="${esc(r.chapter)}" oninput="ER.chapter=this.value">
+  <div class="lbl">מקור (מהערת השוליים או הקישור)</div><textarea rows="2" oninput="ER.sourceRef=this.value">${esc(r.sourceRef)}</textarea>
+  <div class="lbl">הערה</div><textarea rows="3" oninput="ER.note=this.value">${esc(r.note)}</textarea>
+  <div class="lbl">ממצאים</div><div>${(r.findings||[]).map((l,i)=>{const f=byId('findings',l.id);return `<span class="chip ${l.role==='נגד'?'w':'c'}">${esc(l.role)}: ${esc(f?f.text.slice(0,50):'(נמחק)')}<button class="x" onclick="ER.findings.splice(${i},1);drawEditor()">✕</button></span>`}).join('')}
+  ${S.findings.length?`<div class="row" style="margin-top:4px"><select id="erF" class="grow">${S.findings.map(f=>`<option value="${f.id}">${esc(f.text.slice(0,70))}</option>`).join('')}</select><select id="erFr"><option>בעד</option><option>נגד</option></select><button class="btn s" onclick="ER.findings=ER.findings||[];ER.findings.push({id:$('erF').value,role:$('erFr').value});drawEditor()">קשר</button></div>`:'<span class="xs mu">אין עדיין ממצאים</span>'}</div>
+  ${r.rawMarks?`<div class="xs mu" style="margin-top:8px">הסימון המקורי בטבלה: ${esc(r.rawMarks)}</div>`:''}
+  <div class="row" style="margin-top:14px">${r.status==='pending'?'<button class="btn g" onclick="saveRow(true)">✓ אשר ושמור</button>':''}<button class="btn" onclick="saveRow(false)">שמור</button>${r._isNew?'':'<button class="btn d" onclick="deleteRow()">מחק</button>'}</div>`);
+}
+function saveRow(approve){
+  const r=ER;delete r._isNew;
+  if(approve){r.status='approved';learnHints(r)}
+  r.updated=Date.now();
+  put('rows',r,approve?'אישור שורה':'עריכת שורה');closeM(1);toast('נשמר');rerender();
+}
+function deleteRow(){if(!confirm('למחוק את השורה?'))return;del('rows',[ER.id]);closeM(1);rerender()}
+function rerender(){if(VIEW==='rows')drawRows();else render()}
+function learnHints(r){
+  const a=(r.aiCodes||[]),b=(r.codes||[]);if(!a.length)return;
+  const gone=a.filter(c=>!b.includes(c)&&c!=='?'),added=b.filter(c=>!a.includes(c));
+  if(gone.length&&added.length&&confirm(`שיניתי ${gone.join(', ')} ל-${added.join(', ')}. לשמור ככלל לפענוח כתב היד?`))
+    put('hints',{id:uid('h'),text:`${gone.join('/')} בכתב היד = ${added.join('/')} (תוקן בעמ' ${r.page||'?'})`});
+  delete r.aiCodes;
+}
+// ───────────── code picker / codebook ─────────────
+let PK=null;
+const RECENT=()=>JSON.parse(localStorage.getItem('tc_recent')||'[]');
+function openPicker(cb,opt){PK={cb,opt:opt||{},q:''};drawPicker()}
+function drawPicker(){
+  const q=norm(PK.q),rec=RECENT();
+  const match=c=>!q||norm(c.id).startsWith(q)||norm(c.name).includes(q)||norm(c.usage).includes(q)||norm(c.hyp).includes(q);
+  const cs=S.codes.filter(c=>c.active!==false&&match(c));
+  const groups={};cs.forEach(c=>{(groups[c.layer||'אחר']=groups[c.layer||'אחר']||[]).push(c)});
+  const item=c=>`<div class="ci" id="ci-${esc(c.id)}"><span class="ab">${esc(c.id)}</span><div class="nm" onclick="this.parentNode.classList.toggle('open')">${esc(c.name)}<span class="xs mu"> ${esc(c.hyp&&c.hyp!=='—'?'· '+c.hyp:'')}</span><div class="us">${esc(c.usage)}${(c.struct||[]).length?`<br><b>שדות:</b> ${esc(c.struct.join(' · '))}`:''}</div></div>${PK.cb?`<button class="btn s" style="padding:3px 10px" onclick="pick('${esc(c.id)}')">בחר</button>`:''}</div>`;
+  const recent=rec.map(id=>CODE[id]).filter(c=>c&&match(c)).slice(0,8);
+  modal(2,`<div class="hd"><h2>${PK.cb?'בחירת קוד':'ספר הקודים'}</h2><button class="btn t" onclick="closeM(2)">סגור</button></div>
+  <input type="search" id="pkq" placeholder="חיפוש לפי קיצור, שם או מילה מההגדרה" value="${esc(PK.q)}" oninput="PK.q=this.value;drawPickerList()">
+  ${PK.cb?`<div class="row" style="margin-top:6px">${MARKS.slice(0,3).map(m=>`<button class="chip w" onclick="pick('${m}')">${m}</button>`).join('')}</div>`:''}
+  <div id="pkList"></div>`);
+  drawPickerList();setTimeout(()=>{const i=$('pkq');if(i&&matchMedia('(min-width:900px)').matches)i.focus()},50);
+}
+function drawPickerList(){
+  const q=norm(PK.q),rec=RECENT();
+  const match=c=>!q||norm(c.id).startsWith(q)||norm(c.name).includes(q)||norm(c.usage).includes(q)||norm(c.hyp).includes(q);
+  const cs=S.codes.filter(c=>c.active!==false&&match(c));
+  const item=c=>`<div class="ci"><span class="ab">${esc(c.id)}</span><div class="nm" onclick="this.parentNode.classList.toggle('open')">${esc(c.name)}<span class="xs mu"> ${esc(c.hyp&&c.hyp!=='—'?'· '+c.hyp:'')}</span><div class="us">${esc(c.usage)}${(c.struct||[]).length?`<br><b>שדות:</b> ${esc(c.struct.join(' · '))}`:''}</div></div>${PK.cb?`<button class="btn s" style="padding:3px 10px" onclick="pick('${esc(c.id)}')">בחר</button>`:''}</div>`;
+  const recent=rec.map(id=>CODE[id]).filter(c=>c&&match(c)).slice(0,8);
+  let h='';
+  if(recent.length&&!q)h+=`<div class="grp">אחרונים</div>`+recent.map(item).join('');
+  LAYERS.concat(['אחר']).forEach(L=>{const g=cs.filter(c=>(c.layer||'אחר')===L);if(g.length)h+=`<div class="grp">${L}</div>`+g.map(item).join('')});
+  $('pkList').innerHTML=h||'<div class="empty">אין קוד מתאים</div>';
+}
+function pick(c){
+  if(!MARKS.includes(c)){const r=RECENT().filter(x=>x!==c);r.unshift(c);localStorage.setItem('tc_recent',JSON.stringify(r.slice(0,12)))}
+  const cb=PK.cb;closeM(2);if(cb)cb(c);
+}
+// ───────────── AI ─────────────
+async function claude(content,maxTokens,model){
+  const models=[model||CFG.mText,'claude-sonnet-5-5','claude-sonnet-5'];
+  let last='';
+  for(const m of [...new Set(models)]){
+    const r=await api('/api/ai',{model:m,max_tokens:maxTokens||4000,messages:[{role:'user',content}]},{raw:true});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&Array.isArray(j.content))return j.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    last=(j.error&&(j.error.message||j.error))||('שגיאה '+r.status);
+    if(!/model|not_found/i.test(String(last)))break;
+  }
+  throw new Error(last);
+}
+function parseJ(t){t=String(t||'').replace(/```json|```/g,'').trim();try{return JSON.parse(t)}catch(e){}const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new Error('התשובה לא הגיעה במבנה הצפוי')}
+function codebookText(full){return S.codes.filter(c=>c.active!==false).map(c=>`${c.id} — ${c.name}${full?': '+String(c.usage||'').slice(0,220):''}`).join('\n')}
+function rulesText(){return (setting('rules').text||'')+'\n\nנקודות השבר:\n'+stressList().map(s=>`${s.n}. ${s.name} (${s.years})`).join('\n')}
+async function aiSuggestCodes(){
+  const box=$('erSug');if(!ER.text.trim()){toast('אין טקסט');return}
+  box.innerHTML='<div class="sug spin">מציע קודים...</div>';
+  try{
+    const t=await claude([{type:'text',text:`אתה עוזר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהקטע:\n"""${ER.text}"""\n${ER.sourceRef?'מקור: '+ER.sourceRef:''}\n\nהצע עד 5 קודים מתאימים מתוך ספר הקודים בלבד, ולכל אחד נימוק קצר בעברית מתוך הטקסט. אם רלוונטי, הצע גם נקודת שבר. החזר JSON בלבד: {"codes":[{"code":"","why":""}],"stress":null}`}],2000);
+    const j=parseJ(t);
+    box.innerHTML=`<div class="sug"><b>הצעה (לא אומצה):</b>${(j.codes||[]).filter(x=>CODE[x.code]).map(x=>`<div style="margin-top:4px"><button class="chip c" onclick="if(!ER.codes.includes('${esc(x.code)}'))ER.codes.push('${esc(x.code)}');ER.note=(ER.note?ER.note+' ':'')+'אומץ: ${esc(x.code)}.';drawEditor()">+ ${esc(cName(x.code))}</button> <span class="xs">${esc(x.why)}</span></div>`).join('')}${j.stress&&!ER.stress?`<div style="margin-top:4px">נקודת שבר מוצעת: ${esc(stressName(j.stress))} <button class="btn t" onclick="ER.stress=${+j.stress};drawEditor()">החל</button></div>`:''}</div>`;
+  }catch(e){box.innerHTML=`<div class="sug">ההצעה נכשלה: ${esc(e.message)}</div>`}
+}
+// ═════════════ CODING (photos / online / manual / pending) ═════════════
+let RD=null; // current reader {doc, mode}
+function vCode(){
+  const pend=S.rows.filter(r=>r.status==='pending');
+  $('main').innerHTML=`
+  ${pend.length?`<div class="card"><div class="row"><h2 class="grow">ממתינות לאישור (${pend.length})</h2><button class="btn g" onclick="approveAllPending()">אשר את כולן</button></div>${pend.slice(0,80).map(rowCard).join('')}</div>`:''}
+  <div class="card"><h2>צילום עמודים מסומנים</h2>
+   <div class="lbl">מסמך</div><div class="row"><select id="phDoc" class="grow">${S.docs.map(d=>`<option value="${d.id}">${esc(docShort(d.id))}</option>`).join('')}</select><button class="btn s" onclick="editDoc(null)">+ ספר חדש</button></div>
+   <div class="lbl">פרק (לא חובה)</div><input type="text" id="phCh" placeholder="למשל: פרק 35 — ...">
+   <div class="row" style="margin-top:10px"><label class="btn"><input type="file" id="phFiles" accept="image/*" multiple style="display:none" onchange="photoRun(this.files)">צלם / בחר תמונות</label><span class="xs mu">אפשר כמה עמודים יחד, כולל עמודי הערות השוליים</span></div>
+   <div id="phStatus" class="sm" style="margin-top:8px"></div></div>
+  <div class="card"><h2>קריאה מקוונת</h2>
+   <div class="row"><input type="url" id="rdUrl" class="grow" placeholder="הדבק קישור לכתבה, לדוח או לקובץ PDF" value="${esc(RD&&RD.url||'')}"><button class="btn" onclick="openUrl($('rdUrl').value)">פתח</button></div>
+   <div class="row" style="margin-top:6px"><label class="btn s"><input type="file" accept="application/pdf" style="display:none" onchange="openPdfFile(this.files[0])">קובץ PDF מהמכשיר</label><button class="btn s" onclick="pasteText()">הדבק טקסט</button><button class="btn s" onclick="editRow(null,newRow({doc:(S.docs[0]||{}).id}))">שורה ידנית</button></div>
+   <div id="rdStatus" class="sm" style="margin-top:6px"></div></div>
+  <div id="rdWrap"></div>`;
+  if(RD&&RD.html)showReader();
+}
+function approveAllPending(){const p=S.rows.filter(r=>r.status==='pending');if(!confirm(`לאשר ${p.length} שורות כפי שהן?`))return;p.forEach(r=>{r.status='approved';delete r.aiCodes});put('rows',p,'אישור גורף');render()}
+// ── photos ──
+function resizeImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=1800;let w=im.width,h=im.height;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+async function photoRun(files){
+  files=[...files];if(!files.length)return;
+  const docId=$('phDoc').value,ch=$('phCh').value.trim(),st=$('phStatus');
+  if(!docId){toast('בחר מסמך');return}
+  const doc=byId('docs',docId);
+  const lastPage=S.rows.filter(r=>r.doc===docId).map(r=>parseInt(r.page)).filter(Boolean).sort((a,b)=>b-a)[0];
+  const B=6;let made=0,fail=0;
+  for(let i=0;i<files.length;i+=B){
+    const part=files.slice(i,i+B);
+    st.innerHTML=`<span class="spin">מעבד תמונות ${i+1}–${i+part.length} מתוך ${files.length}...</span>`;
+    try{
+      const imgs=[];for(const f of part)imgs.push(await resizeImg(f));
+      const content=imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}}));
+      content.push({type:'text',text:photoPrompt(doc,ch,lastPage)});
+      const t=await claude(content,16000,CFG.mPhoto);
+      const j=parseJ(t);
+      const rows=(j.rows||[]).map(x=>{
+        const codes=(x.codes||[]).map(c=>String(c).trim()).filter(Boolean).map(c=>CODE[c]||MARKS.includes(c)?c:'לא פוענח');
+        const sugg=(x.suggestions||[]).map(s=>`הצעה (לא אומצה) ל-${s.for||'?'}: ${(s.codes||[]).join('+')} — ${s.why||''}`).join(' | ');
+        return newRow({doc:docId,page:String(x.page||''),chapter:ch,codes,aiCodes:codes.slice(),text:x.text||'',textType:x.textType==='summary'?'summary':'quote',period:x.period||'',stress:x.stress?+x.stress:null,sourceRef:x.sourceRef||'',note:[x.note,sugg].filter(Boolean).join(' '),status:'pending',aiUncertain:x.uncertain||[]});
+      });
+      rows.forEach((r,k)=>r.num=nextNum()+k);
+      put('rows',rows,'קידוד מצילום');made+=rows.length;
+    }catch(e){fail++;console.error(e);st.innerHTML=`<div class="sug">קבוצה נכשלה: ${esc(e.message)}</div>`}
+  }
+  $('phFiles').value='';
+  toast(`נוצרו ${made} שורות לאישור${fail?` · ${fail} קבוצות נכשלו`:''}`,3500);vCode();
+}
+function photoPrompt(doc,ch,lastPage){
+  const hints=S.hints.map(h=>'- '+h.text).join('\n');
+  return `אתה מקודד עבור תזה במדעי המדינה. בתמונות עמודים מתוך "${doc.title}"${doc.authors?' מאת '+doc.authors:''}${ch?', '+ch:''}. החוקר סימן בשוליים קטעים בסוגר ({ או [) ולידם קודים בכתב יד (אותיות עבריות, לעיתים כמה קודים מחוברים ב-+). ${lastPage?'העמוד האחרון שקודד במסמך הזה: '+lastPage+'.':''}
+
+ספר הקודים:
+${codebookText(false)}
+
+כללי פענוח כתב היד של החוקר:
+${hints}
+
+${rulesText()}
+
+המשימה: לכל קטע מסומן בסוגר — שורה אחת.
+- page: מספר העמוד מכותרת העמוד (אם הקטע חוצה עמודים: "583–584").
+- codes: הקודים כפי שנכתבו, רק מתוך ספר הקודים. סימן שאלה בשוליים = "?". סוגר בלי קוד = "סוגר". קוד שאינו קריא או שאינו בספר הקודים = "לא פוענח" — אל תנחש.
+- uncertain: לכל "לא פוענח" או קוד שאינך בטוח בו: {"raw":"איך זה נראה","options":["קוד1","קוד2"]}.
+- text: תמלול מדויק מילה במילה של הקטע המסומן. בלי לקצר ובלי לתקן.
+- sourceRef: לשון הערת השוליים של הקטע, כלשונה, עם (ה"ש N). אם ההערה לא בצילום: "ה"ש N — לא בצילום".
+- period: המועד שהקטע עוסק בו, מתוך הטקסט.
+- stress: מספר נקודת השבר לפי הכללים, או null.
+- suggestions: לכל "?" הצע קודים מתוך הספר עם נימוק קצר: {"for":"?","codes":["..."],"why":"..."}.
+- note: הערה קצרה ועניינית אם יש (למשל אי-התאמה בתאריכים, או מה שלפני/אחרי הקטע ואינו מסומן).
+אל תמציא דבר שאינו בתמונה.
+
+החזר JSON תקני בלבד, בלי טקסט נוסף:
+{"rows":[{"page":"","codes":[],"uncertain":[],"text":"","textType":"quote","sourceRef":"","period":"","stress":null,"suggestions":[],"note":""}]}`;
+}
+// ── docs ──
+function editDoc(id,after){
+  const d=id?JSON.parse(JSON.stringify(byId('docs',id))):{id:uid('d'),title:'',authors:'',publisher:'',kind:'ספר',url:'',primary:false,notes:''};
+  window._D=d;window._Dafter=after;
+  modal(2,`<div class="hd"><h2>${id?'עריכת מסמך':'מסמך חדש'}</h2><button class="btn t" onclick="closeM(2)">סגור</button></div>
+  <div class="lbl">כותרת</div><input type="text" value="${esc(d.title)}" oninput="_D.title=this.value">
+  <div class="lbl">מחברים</div><input type="text" value="${esc(d.authors)}" oninput="_D.authors=this.value">
+  <div class="lbl">הוצאה / גוף מפרסם</div><input type="text" value="${esc(d.publisher)}" oninput="_D.publisher=this.value">
+  <div class="lbl">סוג</div><select onchange="_D.kind=this.value">${['ספר','דוח','פרוטוקול','מסמך רשמי','מאמר','כתבה','אחר'].map(k=>`<option${d.kind===k?' selected':''}>${k}</option>`).join('')}</select>
+  <div class="lbl">קישור</div><input type="url" value="${esc(d.url)}" oninput="_D.url=this.value">
+  <label class="sm" style="display:block;margin-top:8px"><input type="checkbox" ${d.primary?'checked':''} onchange="_D.primary=this.checked"> מקור ראשוני או רשמי (דוח, פרוטוקול, מסמך מזמן אמת)</label>
+  <div class="lbl">הערות</div><textarea rows="2" oninput="_D.notes=this.value">${esc(d.notes)}</textarea>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="if(!_D.title.trim()){toast('חסרה כותרת');return}put('docs',_D,'מסמך');closeM(2);if(_Dafter)_Dafter(_D);else render()">שמור</button></div>`);
+}
+// ── online reader ──
+function docForUrl(url,title,kind){
+  let d=S.docs.find(x=>x.url&&normUrl(x.url)===normUrl(url));
+  if(!d){d={id:uid('d'),title:title||url,authors:'',publisher:'',kind:kind||'כתבה',url,primary:kind==='דוח',notes:''};put('docs',d,'מסמך מקוון')}
+  return d;
+}
+async function openUrl(url){
+  url=String(url||'').trim();if(!/^https?:\/\//i.test(url)){toast('קישור לא תקין');return}
+  const st=$('rdStatus');st.innerHTML='<span class="spin">טוען...</span>';
+  try{
+    const r=await api('/api/raw?url='+encodeURIComponent(url),null,{raw:true});
+    if(!r.ok)throw new Error('האתר החזיר שגיאה '+r.status+' — אפשר להדביק את הטקסט ידנית');
+    const ct=r.headers.get('content-type')||'';
+    if(/pdf/i.test(ct)||/\.pdf($|\?)/i.test(url)){await openPdfBuf(await r.arrayBuffer(),url);return}
+    const html=await r.text();
+    const dd=new DOMParser().parseFromString(html,'text/html');
+    const title=(dd.querySelector('meta[property="og:title"]')||{}).content||(dd.title||'').trim()||url;
+    dd.querySelectorAll('script,style,nav,footer,header,aside,form,iframe,noscript,svg,button').forEach(n=>n.remove());
+    const root=dd.querySelector('article')||dd.querySelector('main')||dd.body;
+    const blocks=[...root.querySelectorAll('h1,h2,h3,h4,p,li,blockquote')].map(n=>n.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>1);
+    const uniq=[];blocks.forEach(b=>{if(uniq[uniq.length-1]!==b)uniq.push(b)});
+    if(!uniq.length)throw new Error('לא נמצא טקסט בדף — אפשר להדביק אותו ידנית');
+    const doc=docForUrl(url,title,'כתבה');
+    const date=(dd.querySelector('meta[property="article:published_time"]')||{}).content||'';
+    RD={url,doc:doc.id,html:`<h3 style="margin-bottom:10px">${esc(title)}</h3>`+uniq.map(b=>`<p>${esc(b)}</p>`).join(''),date,dir:/[֐-׿]/.test(uniq.join(' ').slice(0,400))?'rtl':'ltr'};
+    st.innerHTML='';showReader();
+  }catch(e){st.innerHTML=`<div class="sug">${esc(e.message)}</div>`}
+}
+let pdfLib=null;
+async function loadPdfJs(){if(pdfLib)return pdfLib;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=()=>rej(new Error('לא ניתן לטעון את רכיב ה-PDF'));document.head.appendChild(s)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdfLib=window.pdfjsLib;return pdfLib}
+async function openPdfFile(f){if(!f)return;$('rdStatus').innerHTML='<span class="spin">קורא את הקובץ...</span>';await openPdfBuf(await f.arrayBuffer(),'',f.name)}
+async function openPdfBuf(buf,url,fname){
+  const st=$('rdStatus');
+  try{
+    const L=await loadPdfJs();const pdf=await L.getDocument({data:buf}).promise;
+    let html='';
+    for(let p=1;p<=pdf.numPages;p++){
+      st.innerHTML=`<span class="spin">מחלץ טקסט מעמוד ${p} מתוך ${pdf.numPages}...</span>`;
+      const tc=await (await pdf.getPage(p)).getTextContent();
+      let lines=[],cur='',lastY=null,gap=[];
+      tc.items.forEach(it=>{const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){lines.push({t:cur,y:lastY});cur=''}cur+=it.str;lastY=y});
+      if(cur)lines.push({t:cur,y:lastY});
+      const paras=[];let para='';for(let i=0;i<lines.length;i++){const l=lines[i].t.trim();if(!l){if(para)paras.push(para),para='';continue}para+=(para?' ':'')+l;const nx=lines[i+1];if(!nx||Math.abs(lines[i].y-nx.y)>18){paras.push(para);para=''}}
+      html+=`<div class="pg" data-page="${p}"><div class="pgno">עמוד ${p}</div>${paras.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;
+    }
+    const title=fname||url.split('/').pop()||'PDF';
+    const doc=url?docForUrl(url,decodeURIComponent(title),'דוח'):(()=>{const d={id:uid('d'),title:fname,authors:'',publisher:'',kind:'דוח',url:'',primary:true,notes:''};put('docs',d,'מסמך');return d})();
+    RD={url,doc:doc.id,html,pdf:true,dir:'rtl'};st.innerHTML=`<span class="xs mu">${pdf.numPages} עמודים. מספרי העמודים הם של קובץ ה-PDF — בדוק מול מספור המסמך.</span>`;showReader();
+  }catch(e){st.innerHTML=`<div class="sug">קריאת ה-PDF נכשלה: ${esc(e.message)}</div>`}
+}
+function pasteText(){
+  modal(2,`<div class="hd"><h2>הדבקת טקסט</h2><button class="btn t" onclick="closeM(2)">סגור</button></div>
+  <div class="lbl">כותרת המקור</div><input type="text" id="ptT"><div class="lbl">קישור (לא חובה)</div><input type="url" id="ptU"><div class="lbl">הטקסט</div><textarea id="ptX" rows="10"></textarea>
+  <button class="btn" style="margin-top:10px" onclick="ptOpen()">פתח לקידוד</button>`);
+}
+function ptOpen(){
+  const t=$('ptX').value.trim();if(!t)return;const u=$('ptU').value.trim(),ti=$('ptT').value.trim();
+  const d=u?docForUrl(u,ti,'כתבה'):(()=>{const d={id:uid('d'),title:ti||'טקסט מודבק',authors:'',publisher:'',kind:'אחר',url:'',primary:false,notes:''};put('docs',d,'מסמך');return d})();
+  RD={url:u,doc:d.id,html:t.split(/\n\s*\n|\n/).filter(Boolean).map(p=>'<p>'+esc(p)+'</p>').join(''),dir:/[\u0590-\u05FF]/.test(t.slice(0,300))?'rtl':'ltr'};closeM(2);showReader();
+}
+function showReader(){
+  const d=byId('docs',RD.doc)||{};
+  const w=$('rdWrap');if(!w)return;
+  const n=S.rows.filter(r=>r.doc===RD.doc).length;
+  w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b>${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="RD=null;$('rdWrap').innerHTML=''">סגור</button></div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
+}
+document.addEventListener('selectionchange',()=>{
+  const s=document.getSelection();const rd=$('reader');
+  const on=!!(rd&&s&&s.rangeCount&&!s.isCollapsed&&rd.contains(s.anchorNode)&&String(s).trim().length>15);
+  if(on){let n=s.anchorNode;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;LASTSEL={text:String(s).replace(/\s+\n/g,'\n').trim(),page:n?n.dataset.page:''}}
+  $('selBar').classList.toggle('on',on);
+});
+let LASTSEL=null;
+function codeSelection(){
+  if(!LASTSEL||!LASTSEL.text)return;const text=LASTSEL.text,page=LASTSEL.page;
+  const d=byId('docs',RD.doc)||{};
+  $('selBar').classList.remove('on');
+  editRow(null,newRow({doc:RD.doc,page,text,sourceRef:[d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', '),textType:'quote'}));
+}
+// ═════════════ READING LIST ═════════════
+let SF={q:'',stress:'',status:'',origin:'',type:'',lim:60,sort:'score'};
+function srcScore(s){
+  let k=0;if(s.priority==='גבוהה')k+=4;if(OFFICIAL.includes(s.type))k+=3;if(s.status==='לקרוא')k+=2;if(s.status==='בקריאה')k+=3;if(s.origin==='סריקה')k-=2;if(s.status==='נדחה'||s.status==='קודד')k-=6;if((s.highlights||[]).length)k+=1;return k;
+}
+function vRead(){
+  const origins=[...new Set(S.sources.map(s=>s.origin).filter(Boolean))];
+  $('main').innerHTML=`<div class="card"><div class="row"><h2 class="grow">רשימת קריאה</h2><button class="btn" onclick="addSource()">+ מקור</button><button class="btn s" onclick="suggestSources()">✨ הצע מקורות</button></div>
+  <div class="row" style="margin-top:8px"><input type="search" class="grow" placeholder="חיפוש בכותרת ובנימוק" value="${esc(SF.q)}" oninput="SF.q=this.value;SF.lim=60;drawSrc()"></div>
+  <div class="row" style="margin-top:6px">
+   <select onchange="SF.stress=this.value;drawSrc()"><option value="">כל נקודות השבר</option>${stressList().map(s=>`<option value="${s.n}"${SF.stress==s.n?' selected':''}>${esc(stressShort(s.n))}</option>`).join('')}<option value="none"${SF.stress==='none'?' selected':''}>ללא נקודה</option></select>
+   <select onchange="SF.status=this.value;drawSrc()"><option value="">כל המצבים</option>${SRC_STATUS.map(s=>`<option${SF.status===s?' selected':''}>${s}</option>`).join('')}</select>
+   <select onchange="SF.origin=this.value;drawSrc()"><option value="">כל המקורות</option>${origins.map(s=>`<option${SF.origin===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="SF.type=this.value;drawSrc()"><option value="">כל הסוגים</option>${SRC_TYPES.map(s=>`<option${SF.type===s?' selected':''}>${s}</option>`).join('')}</select>
+   <select onchange="SF.sort=this.value;drawSrc()"><option value="score">לפי חשיבות</option><option value="new"${SF.sort==='new'?' selected':''}>אחרונים שנוספו</option></select>
+  </div></div><div id="srcList"></div>`;
+  drawSrc();
+}
+function drawSrc(){
+  const q=norm(SF.q);
+  let L=S.sources.filter(s=>(!SF.stress||(SF.stress==='none'?!s.stress:String(s.stress)===SF.stress))&&(!SF.status||s.status===SF.status)&&(!SF.origin||s.origin===SF.origin)&&(!SF.type||s.type===SF.type)&&(!q||norm(s.title+' '+s.why).includes(q)));
+  if(SF.sort==='score')L.sort((a,b)=>srcScore(b)-srcScore(a));else L.sort((a,b)=>(b.added||0)-(a.added||0));
+  $('srcList').innerHTML=`<div class="xs mu" style="margin:4px 2px 8px">${L.length} מקורות</div>`+(L.length?L.slice(0,SF.lim).map(srcCard).join(''):'<div class="empty">אין מקורות שמתאימים לסינון</div>')+(L.length>SF.lim?`<button class="btn s" style="width:100%" onclick="SF.lim+=100;drawSrc()">עוד</button>`:'');
+}
+function srcCard(s){
+  const hl=(s.highlights||[]).length;
+  return `<div class="rc"><div class="meta"><span class="pill ${s.status==='קודד'?'ok':s.status==='בקריאה'||s.status==='לקרוא'?'wp':''}" onclick="event.stopPropagation();cycleSrc('${s.id}')" title="לחיצה מחליפה מצב">${esc(s.status)}</span>${s.priority==='גבוהה'?'<span class="pill hi">עדיפות גבוהה</span>':''}<span>${esc(s.type)}</span><span>${esc(stressShort(s.stress))}</span><span>${esc(s.origin||'')}</span>${s.date?`<span>${esc(s.date)}</span>`:''}${s.bookPages?`<span>תיק עזה עמ' ${esc(s.bookPages)}</span>`:''}</div>
+  <div class="txt" onclick="editSource('${s.id}')">${esc(s.title)}</div>${s.why?`<div class="note">${esc(s.why)}</div>`:''}
+  <div class="row" style="margin-top:6px">${s.url?`<button class="btn s" onclick="go('code');setTimeout(()=>openUrl(${esc(JSON.stringify(s.url))}),50)">פתח לקידוד</button><a class="btn t" href="${esc(s.url)}" target="_blank" rel="noopener">פתח באתר ↗</a>`:`<button class="btn t" onclick="editSource('${s.id}')">+ הוסף קישור</button>`}${hl?`<button class="btn s" onclick="showHighlights('${s.id}')">${hl} קטעים שסימנת</button>`:''}</div></div>`;
+}
+function cycleSrc(id){const s=byId('sources',id);s.status=SRC_STATUS[(SRC_STATUS.indexOf(s.status)+1)%SRC_STATUS.length];put('sources',s,'מצב מקור');drawSrc()}
+function editSource(id){
+  const s=id?JSON.parse(JSON.stringify(byId('sources',id))):{id:uid('s'),title:'',type:'עיתונות',url:'',stress:null,priority:'רגילה',why:'',origin:'ידני',status:'לקרוא',date:'',highlights:[],added:Date.now()};
+  window._S=s;
+  modal(1,`<div class="hd"><h2>${id?'עריכת מקור':'מקור חדש'}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="lbl">קישור</div><div class="row"><input type="url" class="grow" id="esU" value="${esc(s.url)}" oninput="_S.url=this.value">${id?'':'<button class="btn s" onclick="fetchTitle()">שלוף כותרת</button>'}</div>
+  <div class="lbl">כותרת / הפניה</div><textarea rows="3" id="esT" oninput="_S.title=this.value">${esc(s.title)}</textarea>
+  <div class="row"><div class="grow"><div class="lbl">נקודת שבר</div><select onchange="_S.stress=this.value?+this.value:null"><option value="">—</option>${stressList().map(x=>`<option value="${x.n}"${s.stress==x.n?' selected':''}>${esc(stressShort(x.n))}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">סוג</div><select onchange="_S.type=this.value">${SRC_TYPES.map(t=>`<option${s.type===t?' selected':''}>${t}</option>`).join('')}</select></div></div>
+  <div class="row"><div class="grow"><div class="lbl">מצב</div><select onchange="_S.status=this.value">${SRC_STATUS.map(t=>`<option${s.status===t?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">עדיפות</div><select onchange="_S.priority=this.value">${['רגילה','גבוהה'].map(t=>`<option${s.priority===t?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">תאריך</div><input type="text" value="${esc(s.date)}" oninput="_S.date=this.value"></div></div>
+  <div class="lbl">למה זה רלוונטי</div><textarea rows="2" oninput="_S.why=this.value">${esc(s.why)}</textarea>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="saveSource()">שמור</button>${id?`<button class="btn d" onclick="if(confirm('למחוק את המקור?')){del('sources',['${s.id}']);closeM(1);drawSrc()}">מחק</button>`:''}</div>`);
+}
+async function fetchTitle(){
+  const u=$('esU').value.trim();if(!u)return;
+  try{const r=await api('/api/raw?url='+encodeURIComponent(u),null,{raw:true});const ct=r.headers.get('content-type')||'';if(/pdf/i.test(ct)){_S.title=decodeURIComponent(u.split('/').pop());_S.type='דוח'}else{const dd=new DOMParser().parseFromString(await r.text(),'text/html');_S.title=((dd.querySelector('meta[property="og:title"]')||{}).content||dd.title||'').trim();_S.date=((dd.querySelector('meta[property="article:published_time"]')||{}).content||'').slice(0,10)}$('esT').value=_S.title}
+  catch(e){toast('לא הצלחתי לשלוף: '+e.message)}
+}
+function saveSource(){
+  const s=_S;if(!s.title.trim()&&!s.url.trim()){toast('חסרים כותרת או קישור');return}
+  if(!s.title.trim())s.title=s.url;
+  const dup=S.sources.find(x=>x.id!==s.id&&((s.url&&x.url&&normUrl(x.url)===normUrl(s.url))||norm(x.title)===norm(s.title)));
+  if(dup&&!confirm(`מקור דומה כבר קיים ברשימה:\n${dup.title}\n(${dup.origin}, ${dup.status})\n\nלשמור בכל זאת?`))return;
+  put('sources',s,'מקור');closeM(1);if(VIEW==='read')drawSrc();toast('נשמר')
+}
+function addSource(){editSource(null)}
+function showHighlights(id){
+  const s=byId('sources',id);
+  modal(1,`<div class="hd"><h2>קטעים שסימנת</h2><button class="btn t" onclick="closeM(1)">סגור</button></div><div class="sm mu" style="margin-bottom:8px">${esc(s.title)}</div>
+  ${s.highlights.map((h,i)=>`<div class="card"><div class="xs mu">${esc(h.title||'')}${h.page?` · עמ' ${esc(h.page)}`:''}</div><div class="sm" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(h.text)}</div><button class="btn s" style="margin-top:6px" onclick="hlToRow('${id}',${i})">קודד את הקטע</button></div>`).join('')}`);
+}
+function hlToRow(id,i){
+  const s=byId('sources',id),h=s.highlights[i];
+  const d=s.url?docForUrl(s.url,s.title,OFFICIAL.includes(s.type)?'דוח':'כתבה'):(()=>{const d={id:uid('d'),title:s.title,authors:'',publisher:'',kind:'אחר',url:'',primary:OFFICIAL.includes(s.type),notes:''};put('docs',d);return d})();
+  closeM(1);editRow(null,newRow({doc:d.id,page:h.page||'',text:h.text,stress:s.stress,sourceRef:s.title+(s.url?', '+s.url:'')}));
+}
+async function suggestSources(){
+  modal(1,`<div class="hd"><h2>הצעת מקורות</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="lbl">נקודת שבר</div><select id="ssS">${stressList().map(s=>`<option value="${s.n}">${esc(stressName(s.n))}</option>`).join('')}</select>
+  <div class="lbl">מה לחפש (לא חובה)</div><textarea id="ssQ" rows="3" placeholder="למשל: פרוטוקולים של ועדת החוץ והביטחון אחרי המבצע; דוח רשמי על ההחלטה; מקור רשמי לממצא מסוים"></textarea>
+  <div class="row" style="margin-top:6px"><label class="sm"><input type="checkbox" id="ssO" checked> העדף מקורות רשמיים וראשוניים</label></div>
+  <button class="btn" style="margin-top:10px" onclick="runSuggest()">חפש</button><div id="ssOut" style="margin-top:10px"></div>`);
+}
+async function runSuggest(){
+  const n=+$('ssS').value,topic=$('ssQ').value.trim(),off=$('ssO').checked,out=$('ssOut');
+  const have=S.sources.filter(s=>s.stress==n).slice(0,60).map(s=>s.title.slice(0,120)).join('\n');
+  try{
+    out.innerHTML='<span class="spin">מנסח שאילתות חיפוש...</span>';
+    const q=parseJ(await claude([{type:'text',text:`תזה במדעי המדינה: שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023, ולמידה אסטרטגית.\nנקודת שבר: ${stressName(n)}.\n${topic?'החוקר מחפש: '+topic:''}\n${off?'עדיפות למקורות רשמיים וראשוניים: פרוטוקולים, דוחות מבקר המדינה, ועדות חקירה, מסמכי ממשלה, נאומים, ומחקרי INSS.':''}\nנסח 4 שאילתות חיפוש קצרות (רובן בעברית, אחת באנגלית). החזר JSON: {"queries":[""]}`}],800)).queries||[];
+    const res=[];
+    for(const x of q.slice(0,4)){out.innerHTML=`<span class="spin">מחפש: ${esc(x)}</span>`;try{const j=await api('/api/search',{query:x,max:8});(j.results||[]).forEach(r=>{if(!res.some(y=>normUrl(y.url)===normUrl(r.url)))res.push({url:r.url,title:r.title,content:String(r.content||'').slice(0,500)})})}catch(e){out.innerHTML=`<div class="sug">החיפוש נכשל: ${esc(e.message)}</div>`;return}}
+    const fresh=res.filter(r=>!S.sources.some(s=>s.url&&normUrl(s.url)===normUrl(r.url)));
+    if(!fresh.length){out.innerHTML='<div class="empty">לא נמצאו מקורות חדשים</div>';return}
+    out.innerHTML='<span class="spin">בוחר את הרלוונטיים...</span>';
+    const pick=parseJ(await claude([{type:'text',text:`נקודת שבר: ${stressName(n)}. ${topic?'החוקר מחפש: '+topic:''}\nתוצאות חיפוש:\n${JSON.stringify(fresh.map((r,i)=>({i,title:r.title,url:r.url,snippet:r.content})))}\n\nמקורות שכבר ברשימה:\n${have}\n\nבחר עד 10 תוצאות שרלוונטיות באמת לתזה ואינן כפילות. לכל אחת: type מתוך ${JSON.stringify(SRC_TYPES)}, priority ("גבוהה" או "רגילה"), why — משפט אחד בעברית על הרלוונטיות, מתוך מה שמופיע בתוצאה בלבד. החזר JSON: {"items":[{"i":0,"type":"","priority":"","why":""}]}`}],2500));
+    window._SUG=(pick.items||[]).filter(x=>fresh[x.i]).map(x=>({id:uid('s'),title:fresh[x.i].title,url:fresh[x.i].url,type:SRC_TYPES.includes(x.type)?x.type:'אחר',stress:n,priority:x.priority==='גבוהה'?'גבוהה':'רגילה',why:x.why||'',origin:'הצעה',status:'לקרוא',date:'',highlights:[],added:Date.now()}));
+    out.innerHTML=_SUG.length?_SUG.map((s,i)=>`<div class="rc" id="sg${i}"><div class="meta"><span>${esc(s.type)}</span>${s.priority==='גבוהה'?'<span class="pill hi">גבוהה</span>':''}</div><div class="txt">${esc(s.title)}</div><div class="note">${esc(s.why)}</div><div class="xs" style="direction:ltr;text-align:left;word-break:break-all"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div><div class="row" style="margin-top:6px"><button class="btn g" onclick="put('sources',_SUG[${i}],'הצעת מקור');$('sg${i}').remove()">✓ הוסף</button><button class="btn t" onclick="$('sg${i}').remove()">✗ דחה</button></div></div>`).join(''):'<div class="empty">לא נמצאו מקורות רלוונטיים</div>';
+  }catch(e){out.innerHTML=`<div class="sug">נכשל: ${esc(e.message)}</div>`}
+}
+// ═════════════ MORE ═════════════
+function vMore(){
+  const subs=[['codes','ספר הקודים'],['findings','ממצאים'],['docs','מסמכים'],['tasks','משימות מחקר'],['funding','מימון קטארי'],['hints','כללי פענוח'],['rules','כללי קידוד'],['log','יומן שינויים'],['backup','גיבוי וייבוא'],['settings','הגדרות']];
+  $('main').innerHTML=`<div class="tabs2">${subs.map(([k,l])=>`<button class="chip ${SUB===k?'on':''}" onclick="SUB='${k}';vMore()">${l}</button>`).join('')}</div><div id="moreBody"></div>`;
+  ({codes:mCodes,findings:mFindings,docs:mDocs,tasks:()=>mTable('tasks'),funding:()=>mTable('funding'),hints:()=>mTable('hints'),rules:mRules,log:mLog,backup:mBackup,settings:mSettings})[SUB]();
+}
+// ── codes ──
+function mCodes(){
+  const cnt={};S.rows.forEach(r=>(r.codes||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
+  let h=`<div class="card"><div class="row"><div class="grow sm mu">${S.codes.length} קודים. שינוי במיפוי של קוד חל מיד על כל השורות.</div><button class="btn" onclick="editCode(null)">+ קוד חדש</button></div></div>`;
+  LAYERS.concat(['אחר']).forEach(L=>{const g=S.codes.filter(c=>(c.layer||'אחר')===L);if(!g.length)return;
+    h+=`<div class="grp">${L}</div>`+g.map(c=>`<div class="rc" onclick="editCode('${esc(c.id)}')"><div class="meta"><b style="color:var(--ac)">${esc(c.id)}</b><span>${cnt[c.id]||0} שורות</span>${c.hyp&&c.hyp!=='—'?`<span>${esc(c.hyp)}</span>`:''}${c.active===false?'<span class="pill">לא פעיל</span>':''}${(c.struct||[]).length?'<span class="pill">שדות מובנים</span>':''}</div><div><b>${esc(c.name)}</b></div><div class="note">${esc(c.usage)}</div></div>`).join('')});
+  $('moreBody').innerHTML=h;
+}
+function editCode(id){
+  const c=id?JSON.parse(JSON.stringify(CODE[id])):{id:'',name:'',layer:'',hyp:'',dir:'',field:'',pillar:'',indicator:'',evidence:'',usage:'',struct:[],active:true,sort:900};
+  window._C=c;window._Cold=id;
+  const n=id?S.rows.filter(r=>(r.codes||[]).includes(id)).length:0;
+  const F=(k,l,rows)=>`<div class="lbl">${l}</div>${rows?`<textarea rows="${rows}" oninput="_C.${k}=this.value">${esc(c[k])}</textarea>`:`<input type="text" value="${esc(c[k])}" oninput="_C.${k}=this.value">`}`;
+  modal(1,`<div class="hd"><h2>${id?'קוד '+esc(id):'קוד חדש'}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="row"><div style="width:110px"><div class="lbl">קיצור</div><input type="text" value="${esc(c.id)}" oninput="_C.id=this.value.trim()"></div><div class="grow">${F('name','שם')}</div></div>
+  <div class="row"><div class="grow"><div class="lbl">שכבה</div><select onchange="_C.layer=this.value"><option value="">—</option>${LAYERS.map(l=>`<option${c.layer===l?' selected':''}>${l}</option>`).join('')}</select></div><div class="grow">${F('hyp','השערה / הסבר חלופי (למשל: H1; alt2)')}</div></div>
+  ${F('dir','כיוון (מאשש / מפריך / לפי התוכן)')}${F('usage','הגדרה והערת שימוש',5)}
+  <div class="lbl">שדות מובנים (מופרדים בפסיק)</div><input type="text" value="${esc((c.struct||[]).join(', '))}" oninput="_C.struct=this.value.split(/[,،]/).map(x=>x.trim()).filter(Boolean)">
+  ${F('pillar','עמוד תווך')}${F('indicator','מדד למידה')}${F('evidence','חוזק ראיה')}${F('field','שדה ניתוח')}
+  <label class="sm" style="display:block;margin-top:8px"><input type="checkbox" ${c.active!==false?'checked':''} onchange="_C.active=this.checked"> פעיל (מופיע בבחירת קודים)</label>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="saveCode()">שמור</button>${id?`<button class="btn s" onclick="closeM(1);retroTag('${esc(id)}')">תיוג לאחור</button>${n?'':`<button class="btn d" onclick="if(confirm('למחוק את הקוד?')){del('codes',['${esc(id)}']);indexAll();closeM(1);mCodes()}">מחק</button>`}`:''}</div>
+  ${id?`<div class="xs mu" style="margin-top:8px">${n} שורות משתמשות בקוד. שינוי הקיצור יעדכן את כולן.</div>`:''}`);
+}
+function saveCode(){
+  const c=_C,old=_Cold;
+  if(!c.id||!c.name){toast('חסרים קיצור ושם');return}
+  if(c.id!==old&&CODE[c.id]){toast('הקיצור הזה כבר קיים');return}
+  put('codes',c,old?'עריכת קוד':'קוד חדש');
+  if(old&&old!==c.id){
+    const rs=S.rows.filter(r=>(r.codes||[]).includes(old));
+    rs.forEach(r=>{r.codes=r.codes.map(x=>x===old?c.id:x);if(r.struct&&r.struct[old]){r.struct[c.id]=r.struct[old];delete r.struct[old]}});
+    if(rs.length)put('rows',rs,`שינוי קיצור ${old} → ${c.id}`);
+    del('codes',[old],'שינוי קיצור');
+  }
+  indexAll();closeM(1);mCodes();toast('נשמר');
+}
+function retroTag(code){
+  const c=CODE[code];
+  modal(1,`<div class="hd"><h2>תיוג לאחור: ${esc(cName(code))}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="sm mu">${esc(c.usage)}</div>
+  <div class="lbl">מילים לחיפוש בשורות הקיימות (מופרדות בפסיק)</div><input type="text" id="rtK" value="${esc(c.name)}">
+  <div class="lbl">או: שורות שיש בהן הקודים (מופרדים בפסיק)</div><input type="text" id="rtC" placeholder="למשל: הכ, מת">
+  <div class="row" style="margin-top:8px"><button class="btn" onclick="rtFind('${esc(code)}')">מצא שורות</button><button class="btn s" onclick="rtFind('${esc(code)}',true)">✨ מצא ובדוק עם קלוד</button></div><div id="rtOut" style="margin-top:10px"></div>`);
+}
+async function rtFind(code,useAI){
+  const ks=$('rtK').value.split(/[,،]/).map(x=>norm(x.trim())).filter(Boolean),cs=$('rtC').value.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+  let L=approved().filter(r=>!(r.codes||[]).includes(code)&&((ks.length&&ks.some(k=>norm(r.text+' '+r.note).includes(k)))||(cs.length&&cs.some(x=>(r.codes||[]).includes(x)))));
+  const out=$('rtOut');window._RT={code,list:L,why:{}};
+  if(!L.length){out.innerHTML='<div class="empty">לא נמצאו שורות</div>';return}
+  if(useAI){
+    out.innerHTML=`<span class="spin">קלוד בודק ${Math.min(L.length,80)} שורות...</span>`;
+    try{const c=CODE[code];const j=parseJ(await claude([{type:'text',text:`הקוד: ${code} — ${c.name}\nהגדרה: ${c.usage}\n\nלהלן שורות מקודדות. בחר רק את אלה שהקוד מתאים להן לפי ההגדרה, ולכל אחת נימוק קצר מתוך הטקסט.\n${JSON.stringify(L.slice(0,80).map(r=>({id:r.id,text:String(r.text).slice(0,700),note:String(r.note||'').slice(0,200)})))}\n\nהחזר JSON: {"fits":[{"id":"","why":""}]}`}],4000));
+      (j.fits||[]).forEach(x=>_RT.why[x.id]=x.why);L=L.slice(0,80).filter(r=>_RT.why[r.id]).concat(L.slice(0,80).filter(r=>!_RT.why[r.id]));_RT.list=L;}
+    catch(e){toast('הבדיקה נכשלה: '+e.message)}
+  }
+  out.innerHTML=`<div class="xs mu">${L.length} שורות${useAI?` · ${Object.keys(_RT.why).length} מתאימות לפי קלוד (מסומנות)`:''}</div>`+L.slice(0,150).map(r=>`<label class="rc" style="display:block"><input type="checkbox" data-id="${r.id}" ${(!useAI||_RT.why[r.id])?'checked':''}> <b>#${r.num}</b> <span class="xs mu">עמ' ${esc(r.page)} · ${(r.codes||[]).join(' ')}</span><div class="txt">${esc(r.text)}</div>${_RT.why[r.id]?`<div class="note">✨ ${esc(_RT.why[r.id])}</div>`:''}</label>`).join('')+`<button class="btn g" style="margin-top:8px" onclick="rtApply()">הוסף את הקוד לשורות המסומנות</button>`;
+}
+function rtApply(){
+  const ids=[...document.querySelectorAll('#rtOut input[data-id]:checked')].map(i=>i.dataset.id);if(!ids.length)return;
+  const rs=ids.map(id=>byId('rows',id));rs.forEach(r=>{r.codes.push(_RT.code);r.note=(r.note?r.note+' | ':'')+`${_RT.code} (תיוג לאחור)${_RT.why[r.id]?': '+_RT.why[r.id]:''}`});
+  put('rows',rs,`תיוג לאחור ${_RT.code}`);closeM(1);toast(`נוסף ל-${rs.length} שורות`);
+}
+// ── findings ──
+function mFindings(){
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">ממצא הוא טענה קצרה שמקושרת לשורות שתומכות בה ולשורות שסותרות אותה. הקישור נעשה מתוך עריכת שורה.</div><button class="btn" onclick="editFinding(null)">+ ממצא</button></div></div>`+(S.findings.map(f=>{const st=findingStats(f);return `<div class="rc" onclick="editFinding('${f.id}')"><div class="meta"><span>${esc(stressShort(f.stress))}</span><span>${esc(f.hyp||'')}</span><span class="pill ${st.gap?'hi':f.status==='מבוסס'?'ok':'wp'}">${st.gap?'חסר מקור רשמי':esc(f.status)}</span><span>בעד ${st.sup} · נגד ${st.con} · ממקור רשמי ${st.prim}</span></div><div class="txt">${esc(f.text)}</div></div>`}).join('')||'<div class="empty">אין עדיין ממצאים</div>');
+}
+function editFinding(id){
+  const f=id?JSON.parse(JSON.stringify(byId('findings',id))):{id:uid('f'),text:'',stress:null,hyp:'',status:'מתגבש',notes:''};window._F=f;
+  const linked=id?S.rows.filter(r=>(r.findings||[]).some(l=>l.id===id)):[];
+  modal(1,`<div class="hd"><h2>${id?'ממצא':'ממצא חדש'}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="lbl">הממצא</div><textarea rows="3" oninput="_F.text=this.value">${esc(f.text)}</textarea>
+  <div class="row"><div class="grow"><div class="lbl">נקודת שבר</div><select onchange="_F.stress=this.value?+this.value:null"><option value="">כל התקופה</option>${stressList().map(s=>`<option value="${s.n}"${f.stress==s.n?' selected':''}>${esc(stressShort(s.n))}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">השערה</div><select onchange="_F.hyp=this.value"><option value="">—</option>${hypList().map(h=>`<option value="${h.id}"${f.hyp===h.id?' selected':''}>${esc(h.id)}</option>`).join('')}</select></div>
+  <div class="grow"><div class="lbl">מצב</div><select onchange="_F.status=this.value">${F_STATUS.map(s=>`<option${f.status===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+  <div class="lbl">הערות</div><textarea rows="2" oninput="_F.notes=this.value">${esc(f.notes)}</textarea>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="if(!_F.text.trim())return;put('findings',_F,'ממצא');closeM(1);render()">שמור</button>${id?`<button class="btn d" onclick="if(confirm('למחוק את הממצא?')){del('findings',['${f.id}']);closeM(1);render()}">מחק</button>`:''}</div>
+  ${linked.length?`<h3>שורות מקושרות (${linked.length})</h3>${linked.map(rowCard).join('')}`:''}`);
+}
+// ── docs ──
+function mDocs(){
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">מסמך שמסומן "ראשוני" נחשב מקור רשמי בבדיקת הפערים של הממצאים.</div><button class="btn" onclick="editDoc(null,()=>mDocs())">+ מסמך</button></div></div>`+S.docs.map(d=>`<div class="rc" onclick="editDoc('${d.id}',()=>mDocs())"><div class="meta"><span>${esc(d.kind)}</span>${d.primary?'<span class="pill ok">ראשוני</span>':''}<span>${S.rows.filter(r=>r.doc===d.id).length} שורות</span></div><div><b>${esc(d.title)}</b></div><div class="note">${esc([d.authors,d.publisher,d.url].filter(Boolean).join(' · '))}</div></div>`).join('');
+}
+// ── generic tables ──
+const TSPEC={tasks:{title:'משימות מחקר',f:[['task','משימה',2],['why','למה זה חשוב / פירוט',5],['type','סוג'],['ref','הפניה'],['stage','שלב'],['status','סטטוס']],head:x=>x.task,sub:x=>`${x.status||''} · ${x.stage||''}`},
+ funding:{title:'מימון קטארי',f:[['topic','נושא'],['fact','נתון',4],['period','תקופה'],['page','עמוד'],['source','מקור',2],['note','הערה',2]],head:x=>x.topic,sub:x=>`${x.period||''} · עמ' ${x.page||''}`},
+ hints:{title:'כללי פענוח כתב היד',f:[['text','כלל',2]],head:x=>x.text,sub:()=>''}};
+function mTable(t){
+  const sp=TSPEC[t];
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><h2 class="grow">${sp.title} (${S[t].length})</h2><button class="btn" onclick="editT('${t}',null)">+ חדש</button></div>${t==='hints'?'<div class="xs mu">הכללים נשלחים לקלוד בכל פענוח צילום. כלל חדש נוסף גם אוטומטית כשאתה מתקן קוד שפוענח.</div>':''}</div>`+S[t].map(x=>`<div class="rc" onclick="editT('${t}','${x.id}')"><div class="meta">${esc(sp.sub(x))}</div><div class="txt">${esc(sp.head(x))}</div></div>`).join('');
+}
+function editT(t,id){
+  const sp=TSPEC[t],x=id?JSON.parse(JSON.stringify(byId(t,id))):{id:uid(t[0])};window._T=x;
+  modal(1,`<div class="hd"><h2>${sp.title}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>${sp.f.map(([k,l,r])=>`<div class="lbl">${l}</div>${r?`<textarea rows="${r}" oninput="_T.${k}=this.value">${esc(x[k])}</textarea>`:`<input type="text" value="${esc(x[k])}" oninput="_T.${k}=this.value">`}`).join('')}
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="put('${t}',_T,'${sp.title}');closeM(1);mTable('${t}')">שמור</button>${id?`<button class="btn d" onclick="if(confirm('למחוק?')){del('${t}',['${x.id}']);closeM(1);mTable('${t}')}">מחק</button>`:''}</div>`);
+}
+function mRules(){
+  const r=setting('rules');
+  $('moreBody').innerHTML=`<div class="card"><h2>כללי הקידוד</h2><div class="xs mu" style="margin-bottom:6px">נשלחים לקלוד בכל פענוח והצעה.</div><textarea id="rulesT" rows="18">${esc(r.text||'')}</textarea><button class="btn" style="margin-top:8px" onclick="put('settings',{id:'rules',text:$('rulesT').value},'כללי קידוד');toast('נשמר')">שמור</button></div>
+  <div class="card"><h2>נקודות השבר וההשערות</h2>${stressList().map(s=>`<div class="sm">${esc(stressName(s.n))}</div>`).join('')}<h3>השערות</h3>${hypList().map(h=>`<div class="sm">${esc(h.name)}</div>`).join('')}</div>`;
+}
+// ── log ──
+async function mLog(){
+  $('moreBody').innerHTML='<div class="card spin">טוען יומן...</div>';
+  try{const j=await api('/api/log?limit=200');
+    $('moreBody').innerHTML=`<div class="card sm mu">כל שינוי נשמר כאן. "בטל" מחזיר את הפריט למצבו הקודם.</div>`+j.items.map(e=>{let t='';try{const a=JSON.parse(e.after||e.before||'{}');t=a.text||a.title||a.name||a.task||''}catch(x){}return `<div class="rc" style="cursor:default"><div class="meta"><span>${new Date(e.ts).toLocaleString('he-IL')}</span><span>${esc(e.tbl)}</span><span>${esc(e.note||'')}</span><span>${e.before==null&&e.after?'נוסף':e.after==null&&e.item_id!=='*'?'נמחק':'עודכן'}</span></div><div class="txt">${esc(String(t).slice(0,160))}</div>${e.item_id!=='*'?`<button class="btn t" onclick="undo(${e.n})">בטל</button>`:''}</div>`}).join('');
+  }catch(e){$('moreBody').innerHTML=`<div class="sug">${esc(e.message)}</div>`}
+}
+async function undo(n){if(!confirm('להחזיר את הפריט למצבו לפני הפעולה הזו?'))return;try{await flush();await api('/api/undo',{n});await loadAll();toast('בוטל');mLog()}catch(e){toast(e.message,4000)}}
+// ── backup / import ──
+function mBackup(){
+  $('moreBody').innerHTML=`<div class="card"><h2>גיבוי</h2><div class="sm mu">הנתונים נשמרים בשרת, ובנוסף: שחזור אוטומטי של מסד הנתונים ל-30 יום אחורה, וגיבוי לילי לגיטהאב. כאן אפשר להוריד עותק מלא בכל רגע.</div>
+  <div class="row" style="margin-top:8px"><button class="btn" onclick="dlJSON()">הורד גיבוי מלא</button><button class="btn s" onclick="dlCSV()">הורד את השורות כטבלה</button></div></div>
+  <div class="card"><h2>ייבוא</h2><div class="sm mu">טעינת קובץ גיבוי או קובץ ההתחלה. "החלפה" מוחקת את הטבלאות שבקובץ וטוענת אותן מחדש; "מיזוג" מוסיף ומעדכן לפי מזהה.</div>
+  <div class="row" style="margin-top:8px"><label class="btn"><input type="file" accept=".json" style="display:none" onchange="importFile(this.files[0],'replace')">ייבוא — החלפה</label><label class="btn s"><input type="file" accept=".json" style="display:none" onchange="importFile(this.files[0],'merge')">ייבוא — מיזוג</label></div><div id="impSt" class="sm" style="margin-top:8px"></div></div>`;
+}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function dlJSON(){const o={version:1,exported:new Date().toISOString(),tables:{}};TABLES.forEach(t=>o.tables[t]=S[t]);dl(new Blob([JSON.stringify(o)],{type:'application/json'}),`thesis-coding-${new Date().toISOString().slice(0,10)}.json`)}
+function dlCSV(){
+  const c=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  let s=["מס'",'מסמך','עמוד','פרק','קודים','קטע','סוג טקסט','תקופה','נקודת שבר','מקור','הערה','מצב','השערות'].map(c).join(',')+'\n';
+  S.rows.forEach(r=>{s+=[r.num,docShort(r.doc),r.page,r.chapter,(r.codes||[]).map(cName).join(' + '),r.text,r.textType==='summary'?'סיכום':'ציטוט',r.period,stressName(r.stress),r.sourceRef,r.note,r.status==='pending'?'ממתין':'מאושר',rowHyps(r).join('; ')].map(c).join(',')+'\n'});
+  dl(new Blob(['﻿'+s],{type:'text/csv'}),`thesis-rows-${new Date().toISOString().slice(0,10)}.csv`);
+}
+async function importFile(f,mode){
+  if(!f)return;const st=$('impSt');
+  try{
+    const d=JSON.parse(await f.text());const T=d.tables||{};const ks=Object.keys(T).filter(t=>TABLES.includes(t));
+    if(!ks.length)throw new Error('הקובץ אינו קובץ גיבוי של הכלי');
+    const summary=ks.map(t=>`${t}: ${T[t].length}`).join(', ');
+    if(!confirm(`${mode==='replace'?'החלפה':'מיזוג'} של: ${summary}\nלהמשיך?`))return;
+    await flush();
+    for(const t of ks){
+      if(mode==='replace'){st.innerHTML=`<span class="spin">מרוקן ${t}...</span>`;await api('/api/wipe',{table:t,confirm:'WIPE'})}
+      const items=T[t];
+      for(let i=0;i<items.length;i+=150){st.innerHTML=`<span class="spin">${t}: ${Math.min(i+150,items.length)} מתוך ${items.length}</span>`;await api('/api/put',{table:t,items:items.slice(i,i+150),log:false})}
+    }
+    st.innerHTML='<span class="spin">טוען מחדש...</span>';await loadAll();st.innerHTML=`<div class="sug" style="background:var(--grl);border-color:var(--gr)">הייבוא הושלם: ${esc(summary)}</div>`;
+  }catch(e){st.innerHTML=`<div class="sug">הייבוא נכשל: ${esc(e.message)}</div>`}
+}
+// ── settings ──
+function mSettings(){
+  $('moreBody').innerHTML=`<div class="card"><h2>חיבור לשרת</h2>
+  <div class="lbl">כתובת השרת</div><input type="url" id="stA" dir="ltr" value="${esc(CFG.api)}" placeholder="https://thesis-db.yuvalbloomberg.workers.dev">
+  <div class="lbl">סיסמה</div><input type="password" id="stT" dir="ltr" value="${esc(CFG.token)}">
+  <div class="row" style="margin-top:10px"><button class="btn" onclick="saveSettings()">שמור והתחבר</button><span id="stS" class="sm"></span></div></div>
+  <div class="card"><h2>מודלים</h2><div class="lbl">לפענוח צילומים</div><input type="text" id="stM1" dir="ltr" value="${esc(CFG.mPhoto)}"><div class="lbl">להצעות ולחיפוש</div><input type="text" id="stM2" dir="ltr" value="${esc(CFG.mText)}">
+  <button class="btn s" style="margin-top:8px" onclick="localStorage.setItem('tc_mphoto',$('stM1').value.trim());localStorage.setItem('tc_mtext',$('stM2').value.trim());toast('נשמר')">שמור</button></div>
+  <div class="card xs mu">גרסה ${VER} · ${S.rows.length} שורות בזיכרון</div>`;
+}
+async function saveSettings(){
+  localStorage.setItem('tc_api',$('stA').value.trim().replace(/\/+$/,''));localStorage.setItem('tc_token',$('stT').value.trim());
+  $('stS').innerHTML='<span class="spin">בודק...</span>';
+  try{await api('/api/ping');$('stS').textContent='✓ מחובר';await loadAll();if(!S.codes.length){SUB='backup';toast('השרת ריק — טען את קובץ ההתחלה בדף "גיבוי וייבוא"',5000)}else{VIEW='dash'}render()}
+  catch(e){$('stS').textContent='✗ '+e.message}
+}
+// ═════════════ init ═════════════
+async function boot(){
+  await idb.open();
+  const c=await idb.get('data');if(c){TABLES.forEach(t=>S[t]=c[t]||[]);indexAll()}
+  syncLabel();
+  const h=location.hash.match(/^#add\?(.*)$/);
+  go('dash');
+  if(CFG.api&&CFG.token){await loadAll(!!c);render();flush()}
+  if(h){const p=new URLSearchParams(h[1]);history.replaceState(null,'',location.pathname);const u=p.get('url'),t=p.get('text');
+    if(u&&!t){const s={id:uid('s'),title:p.get('title')||u,type:'עיתונות',url:u,stress:null,priority:'רגילה',why:'',origin:'ידני',status:'לקרוא',date:'',highlights:[],added:Date.now()};go('read');window._S=s;editSource(null);_S.url=u;_S.title=s.title;$('esU').value=u;$('esT').value=s.title}
+    else if(t){go('code');const d=u?docForUrl(u,p.get('title')||u,'כתבה'):S.docs[0];editRow(null,newRow({doc:d&&d.id,text:t,sourceRef:[p.get('title'),u].filter(Boolean).join(', ')}))}}
+}
+boot();
+</script>
+</body>
+</html>
