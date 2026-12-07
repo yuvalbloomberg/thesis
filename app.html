@@ -116,7 +116,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.3';
+const VER='v1.3.1';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -609,21 +609,24 @@ function markCoded(){
   const rd=$('reader');if(!rd)return;
   const ps=[...rd.querySelectorAll('p')];const N=ps.map(p=>nws(p.textContent));
   MARKED=[];
-  const find=(k,from)=>{for(let i=from;i<N.length;i++)if(N[i].includes(k))return i;return -1};
+  const PG=ps.map(p=>{let n=p;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;return n?String(n.dataset.page):''});
+  let PAGE='';
+  const find=(k,from)=>{let first=-1;for(let i=from;i<N.length;i++)if(N[i].includes(k)){if(!PAGE||PG[i]===PAGE)return i;if(first<0)first=i}return first};
   S.rows.filter(r=>r.doc===RD.doc&&r.text).sort((a,b)=>(a.num||0)-(b.num||0)).forEach(r=>{
-    const t=nws(r.text);if(t.length<12)return;
+    const t=nws(r.text);if(t.length<12)return;PAGE=String(r.page||'').split(/[–-]/)[0].trim();
+    if(r.pi!=null&&N[r.pi]&&(N[r.pi].includes(t.slice(0,14))||t.includes(N[r.pi].slice(0,14)))){const i=r.pi,j=Math.min(Math.max(r.pj||i,i),N.length-1);for(let k=i;k<=j;k++)ps[k].classList.add('cd');addTag(r,ps[i]);MARKED.push(j);return}
     let i=-1;for(const L of [40,24,14]){i=find(t.slice(0,L),0);if(i>=0)break}
     if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
     if(i<0)return;
     let j=i;for(const L of [40,24]){const e=find(t.slice(-L),i);if(e>=0){j=e;break}}
     if(j-i>25)j=i;
     for(let k=i;k<=j;k++)ps[k].classList.add('cd');
-    const tag=document.createElement('div');tag.className='cdtag';tag.onclick=()=>editRow(r.id);
-    tag.innerHTML=`#${r.num||''} ${(r.codes||[]).map(c=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(c)}</span>`).join('')}${r.status==='pending'?' <span class="pill wp">ממתין</span>':''}`;
-    ps[i].before(tag);MARKED.push(j);
+    addTag(r,ps[i]);MARKED.push(j);
   });
   const b=$('rdLast');if(b)b.style.display=MARKED.length?'':'none';
 }
+function addTag(r,p){const tag=document.createElement('div');tag.className='cdtag';tag.onclick=()=>editRow(r.id);
+  tag.innerHTML=`#${r.num||''} ${(r.codes||[]).map(c=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(c)}</span>`).join('')}${r.status==='pending'?' <span class="pill wp">ממתין</span>':''}`;p.before(tag)}
 function jumpPara(i){const ps=document.querySelectorAll('#reader p');const p=ps[Math.min(i,ps.length-1)];if(!p)return;document.querySelectorAll('#reader p.here').forEach(x=>x.classList.remove('here'));p.classList.add('here');p.scrollIntoView({block:'center'})}
 function jumpLastCoded(){if(!MARKED.length)return;jumpPara(Math.max(...MARKED))}
 let _posT=null;
@@ -631,21 +634,24 @@ window.addEventListener('scroll',()=>{if(!RD||!$('reader'))return;clearTimeout(_
 document.addEventListener('selectionchange',()=>{
   const s=document.getSelection();const rd=$('reader');
   const on=!!(rd&&s&&s.rangeCount&&!s.isCollapsed&&rd.contains(s.anchorNode)&&String(s).trim().length>15);
-  if(on){let n=s.anchorNode;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;LASTSEL={text:String(s).replace(/\s+\n/g,'\n').trim(),page:n?n.dataset.page:''}}
+  if(on){const r=s.getRangeAt(0);const pa=x=>{while(x&&!(x.nodeType===1&&x.tagName==='P'&&x.parentNode&&rd.contains(x)))x=x.parentNode;return x};
+    let n=r.startContainer;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;
+    LASTSEL={text:String(s).replace(/\s+\n/g,'\n').trim(),page:n?n.dataset.page:'',p0:pa(r.startContainer),p1:pa(r.endContainer)}}
   $('selBar').classList.toggle('on',on);
 });
 let LASTSEL=null;
+function selIdx(){const ps=[...document.querySelectorAll('#reader p')];const a=LASTSEL&&LASTSEL.p0?ps.indexOf(LASTSEL.p0):-1;let b=LASTSEL&&LASTSEL.p1?ps.indexOf(LASTSEL.p1):-1;if(b<a)b=a;return a>=0?{pi:a,pj:b}:{}}
 function codeSelection(){
   if(!LASTSEL||!LASTSEL.text)return;const text=LASTSEL.text,page=LASTSEL.page;
   const d=byId('docs',RD.doc)||{};
   $('selBar').classList.remove('on');
-  editRow(null,newRow({doc:RD.doc,page,text,sourceRef:[d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', '),textType:'quote'}));
+  editRow(null,newRow({doc:RD.doc,page,text,...selIdx(),sourceRef:[d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', '),textType:'quote'}));
 }
 // ───────────── "?" marking, Claude suggestions and review ─────────────
 function rdSourceRef(){const d=byId('docs',RD.doc)||{};return [d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', ')}
 function markQ(){
   if(!LASTSEL||!LASTSEL.text||!RD)return;
-  const r=newRow({doc:RD.doc,page:LASTSEL.page,text:LASTSEL.text,codes:['?'],status:'pending',sourceRef:rdSourceRef(),textType:'quote',note:'סומן ? — ממתין להצעת קודים.'});
+  const r=newRow({doc:RD.doc,page:LASTSEL.page,text:LASTSEL.text,...selIdx(),codes:['?'],status:'pending',sourceRef:rdSourceRef(),textType:'quote',note:'סומן ? — ממתין להצעת קודים.'});
   try{put('rows',r,'סימון ?')}catch(e){toast('השמירה נכשלה: '+e.message,6000);return}
   $('selBar').classList.remove('on');document.getSelection().removeAllRanges();toast('סומן ?');rerender();
 }
