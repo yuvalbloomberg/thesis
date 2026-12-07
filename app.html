@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="קידוד תזה">
 <meta name="theme-color" content="#1a3a5c">
-<title>קידוד תזה — v1.1</title>
+<title>קידוד תזה — v1.2</title>
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -17,7 +17,7 @@ button{cursor:pointer}
 header{position:sticky;top:0;z-index:20;background:var(--ac);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
 header h1{font-size:16px;font-weight:600;flex:1}
 #sync{font-size:12px;opacity:.85}
-#codesBtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
+#codesBtn,#codesBtn2{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
 main{padding:12px 12px 90px;max-width:1100px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--sf);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;border:none;padding:9px 2px 8px;font-size:12px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -90,10 +90,18 @@ table.g td.n{cursor:pointer}
 .pill.hi{background:var(--rdl);color:var(--rd)}
 .pill.ok{background:var(--grl);color:var(--gr)}
 .pill.wp{background:var(--orl);color:var(--or)}
+#reader p.cd{background:#fff6d6;border-right:3px solid #d9a400;padding:2px 8px 2px 4px;border-radius:4px}
+#reader .cdtag{font-size:12px;margin:8px 0 2px;user-select:none;-webkit-user-select:none;cursor:pointer;color:#7a5a00}
+#reader .cdtag .chip{font-size:11px;padding:0 7px;margin:0 0 0 3px}
+#reader p.here{outline:2px solid var(--ac);outline-offset:3px}
+.jr h2{font-size:16px;margin:14px 0 6px}.jr h3{font-size:15px;margin:12px 0 4px}.jr li{margin:0 18px 4px 0}.jr p{margin-bottom:6px}
+.jr mark{background:#ffe58a}
+details.js{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px;margin-bottom:8px}
+details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 </style>
 </head>
 <body>
-<header><h1>קידוד תזה</h1><span id="sync"></span><button id="codesBtn" onclick="openPicker(null)">קודים</button></header>
+<header><h1>קידוד תזה</h1><span id="sync"></span><button id="codesBtn" onclick="SUB='journal';go('more')">יומן</button><button id="codesBtn2" class="hb" onclick="openPicker(null)">קודים</button></header>
 <nav id="nav">
   <button data-v="dash" onclick="go('dash')"><span class="i">◎</span>תמונה</button>
   <button data-v="rows" onclick="go('rows')"><span class="i">☰</span>מאגר</button>
@@ -108,7 +116,7 @@ table.g td.n{cursor:pointer}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.1';
+const VER='v1.2';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -230,7 +238,7 @@ function vDash(){
   <div class="xs mu" style="margin-top:4px">${SRC_STATUS.map(s=>`${s}: ${srcSt[s]||0}`).join(' · ')}</div></div>
   <div class="card"><h2>השערות לפי נקודת שבר</h2><div class="xs mu" style="margin-bottom:6px">מספר השורות שמזינות כל השערה, לפי מיפוי הקודים. נגיעה במספר פותחת את השורות.</div>
   <div class="scroll"><table class="g"><tr><th>נקודת שבר</th>${hy.map(h=>`<th title="${esc(h.name)}">${esc(h.id)}</th>`).join('')}</tr>
-  ${st.map(s=>`<tr><td class="l">${esc(stressShort(s.n))}</td>${hy.map(h=>{const v=cnt[s.n][h.id]||0;return `<td class="n" onclick="go('rows',{stress:${s.n},hyp:'${h.id}'})">${v||''}</td>`}).join('')}</tr>`).join('')}
+  ${st.map(s=>`<tr><td class="l"><a href="#" onclick="go('read',{stress:${s.n}});return false">${esc(stressShort(s.n))}</a></td>${hy.map(h=>{const v=cnt[s.n][h.id]||0;return `<td class="n" onclick="go('rows',{stress:${s.n},hyp:'${h.id}'})">${v||''}</td>`}).join('')}</tr>`).join('')}
   <tr><th>סה"כ</th>${hy.map(h=>`<th>${tot(h.id)}</th>`).join('')}</tr></table></div></div>
   <div class="card"><h2>עמודי התווך לאורך הזמן</h2><div class="xs mu" style="margin-bottom:6px">עוצמת הצבע לפי מספר השורות שמתעדות את ההנחה (חזרת הרשות נספרת בק3).</div>
   <div class="scroll"><table class="g"><tr><th>נקודת שבר</th>${['ק1','ק2','ק3','ק4'].map(p=>`<th>${esc(cName(p))}</th>`).join('')}</tr>
@@ -325,7 +333,7 @@ function saveRow(approve){
   put('rows',r,approve?'אישור שורה':'עריכת שורה');closeM(1);toast('נשמר');rerender();
 }
 function deleteRow(){if(!confirm('למחוק את השורה?'))return;del('rows',[ER.id]);closeM(1);rerender()}
-function rerender(){if(VIEW==='rows')drawRows();else render()}
+function rerender(){if(VIEW==='rows')drawRows();else if(VIEW==='code'&&RD&&$('reader')){const y=window.scrollY;vCode();window.scrollTo(0,y)}else render()}
 function learnHints(r){
   const a=(r.aiCodes||[]),b=(r.codes||[]);if(!a.length)return;
   const gone=a.filter(c=>!b.includes(c)&&c!=='?'),added=b.filter(c=>!a.includes(c));
@@ -409,6 +417,7 @@ function vCode(){
    <div id="rdStatus" class="sm" style="margin-top:6px"></div></div>
   <div id="rdWrap"></div>`}`;
   if(CSUB==='online'&&RD&&RD.html)showReader();
+  else if(CSUB==='online'&&!RD&&localStorage.getItem('tc_lastdoc'))idb.get('rd_'+localStorage.getItem('tc_lastdoc')).then(r=>{if(r&&!RD&&VIEW==='code'&&CSUB==='online'){RD=r;showReader()}});
 }
 function approveAllPending(){const p=S.rows.filter(r=>r.status==='pending');if(!confirm(`לאשר ${p.length} שורות כפי שהן?`))return;p.forEach(r=>{r.status='approved';delete r.aiCodes});put('rows',p,'אישור גורף');render()}
 // ── photos ──
@@ -515,22 +524,27 @@ async function openUrl(url,knownTitle){
 let pdfLib=null;
 async function loadPdfJs(){if(pdfLib)return pdfLib;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=()=>rej(new Error('לא ניתן לטעון את רכיב ה-PDF'));document.head.appendChild(s)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdfLib=window.pdfjsLib;return pdfLib}
 async function openPdfFile(f){if(!f)return;$('rdStatus').innerHTML='<span class="spin">קורא את הקובץ...</span>';await openPdfBuf(await f.arrayBuffer(),'',f.name.replace(/\.pdf$/i,''))}
-// PDF text: rebuild lines and add the spaces that many Hebrew PDFs omit
+// PDF text: rebuild lines in reading order (RTL by position) and add the spaces that many Hebrew PDFs omit
 function pdfParas(tc){
-  const lines=[];let cur=null;
-  tc.items.forEach(it=>{
-    if(typeof it.str!=='string')return;
-    const tr=it.transform,x=tr[4],y=tr[5],w=it.width||0,fs=Math.hypot(tr[2],tr[3])||it.height||10;
-    if(!cur||Math.abs(y-cur.y)>fs*0.5){cur={y,fs,t:'',px:null,pw:0};lines.push(cur)}
-    if(it.str){
-      if(cur.px!==null&&cur.t&&!/\s$/.test(cur.t)&&!/^\s/.test(it.str)){
-        const g=Math.min(Math.abs(cur.px-(x+w)),Math.abs(x-(cur.px+cur.pw)));
-        if(g>fs*0.15)cur.t+=' ';
-      }
-      cur.t+=it.str;cur.px=x;cur.pw=w;cur.fs=Math.max(cur.fs,fs);
-    }
-  });
-  const L=lines.map(l=>({t:l.t.replace(/\s+/g,' ').trim(),y:l.y,fs:l.fs})).filter(l=>l.t);
+  const its=[];
+  tc.items.forEach(it=>{if(typeof it.str!=='string'||!it.str)return;const tr=it.transform;its.push({s:it.str,x:tr[4],y:tr[5],w:Math.abs(it.width||0),fs:Math.hypot(tr[2],tr[3])||it.height||10})});
+  const lines=[];
+  its.forEach(it=>{let l=null;for(let i=lines.length-1;i>=0;i--){if(Math.abs(lines[i].y-it.y)<=Math.max(lines[i].fs,it.fs)*0.5){l=lines[i];break}}if(!l){l={y:it.y,fs:it.fs,items:[]};lines.push(l)}l.items.push(it);l.fs=Math.max(l.fs,it.fs)});
+  lines.sort((a,b)=>b.y-a.y);
+  const HEB=/[א-ת]/,LTR=/[A-Za-z0-9]/;
+  const L=lines.map(l=>{
+    const txt=l.items.map(i=>i.s).join('');
+    const rtl=(txt.match(/[א-ת]/g)||[]).length>=(txt.match(/[A-Za-z]/g)||[]).length;
+    let o=l.items.slice().sort((a,b)=>rtl?(b.x+b.w/2)-(a.x+a.w/2):(a.x+a.w/2)-(b.x+b.w/2));
+    if(rtl){const out=[];let run=[];const fl=()=>{if(run.length){out.push(...run.reverse());run=[]}};
+      o.forEach(i=>{if(!HEB.test(i.s)&&LTR.test(i.s))run.push(i);else{fl();out.push(i)}});fl();o=out}
+    let t='',prev=null;
+    o.forEach(i=>{
+      if(prev&&t&&!/\s$/.test(t)&&!/^\s/.test(i.s)){const g=Math.min(Math.abs(prev.x-(i.x+i.w)),Math.abs(i.x-(prev.x+prev.w)));if(g>l.fs*0.15)t+=' '}
+      t+=i.s;prev=i;
+    });
+    return {t:t.replace(/\s+/g,' ').trim(),y:l.y,fs:l.fs};
+  }).filter(l=>l.t);
   const paras=[];let para='';
   for(let i=0;i<L.length;i++){
     para+=(para?' ':'')+L[i].t;const nx=L[i+1];
@@ -559,7 +573,7 @@ async function openPdfBuf(buf,url,fname,knownTitle){
     let title=knownTitle||'';
     if(!title){try{const m=await pdf.getMetadata();const t=String((m.info||{}).Title||'').trim();if(t&&/[֐-׿]/.test(t)&&!/\.(pdf|docx?)$/i.test(t))title=t}catch(e){}}
     if(!title)title=pdfTitleFromParas(first)||fname||decodeURIComponent(url.split('/').pop())||'PDF';
-    const doc=url?docForUrl(url,title,'דוח'):(()=>{const d={id:uid('d'),title,authors:'',publisher:'',kind:'דוח',url:'',primary:true,notes:''};put('docs',d,'מסמך');return d})();
+    const doc=url?docForUrl(url,title,'דוח'):(S.docs.find(x=>!x.url&&norm(x.title).trim()===norm(title).trim())||(()=>{const d={id:uid('d'),title,authors:'',publisher:'',kind:'דוח',url:'',primary:true,notes:''};put('docs',d,'מסמך');return d})());
     RD={url,doc:doc.id,html,pdf:true,dir:'rtl'};st.innerHTML=`<span class="xs mu">${pdf.numPages} עמודים. מספרי העמודים הם של קובץ ה-PDF — בדוק מול מספור המסמך.</span>`;showReader();
   }catch(e){st.innerHTML=`<div class="sug">קריאת ה-PDF נכשלה: ${esc(e.message)}</div>`}
 }
@@ -577,8 +591,39 @@ function showReader(){
   const d=byId('docs',RD.doc)||{};
   const w=$('rdWrap');if(!w)return;
   const n=S.rows.filter(r=>r.doc===RD.doc).length;
-  w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b dir="auto">${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="RD=null;$('rdWrap').innerHTML=''">סגור</button></div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
+  const pos=+localStorage.getItem('tc_pos_'+RD.doc)||0;
+  w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b dir="auto">${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · הקטעים שקודדו מסומנים בצהוב · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="closeReader()">סגור</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
+  markCoded();saveRD();
 }
+function closeReader(){RD=null;localStorage.removeItem('tc_lastdoc');$('rdWrap').innerHTML=''}
+function saveRD(){if(!RD||!RD.html)return;localStorage.setItem('tc_lastdoc',RD.doc);idb.set('rd_'+RD.doc,RD);const c=JSON.parse(localStorage.getItem('tc_rdcache')||'[]');if(!c.includes(RD.doc)){c.push(RD.doc);localStorage.setItem('tc_rdcache',JSON.stringify(c))}}
+async function openCachedDoc(id){const r=await idb.get('rd_'+id);if(!r){toast('הטקסט של המסמך לא שמור במכשיר הזה — פתח אותו שוב מהקישור או מהקובץ',4000);return false}RD=r;CSUB='online';if(VIEW!=='code')go('code');else vCode();return true}
+const nws=t=>norm(t).replace(/[^א-תa-z0-9]+/g,' ').trim();
+let MARKED=[];
+function markCoded(){
+  const rd=$('reader');if(!rd)return;
+  const ps=[...rd.querySelectorAll('p')];const N=ps.map(p=>nws(p.textContent));
+  MARKED=[];
+  const find=(k,from)=>{for(let i=from;i<N.length;i++)if(N[i].includes(k))return i;return -1};
+  S.rows.filter(r=>r.doc===RD.doc&&r.text).sort((a,b)=>(a.num||0)-(b.num||0)).forEach(r=>{
+    const t=nws(r.text);if(t.length<12)return;
+    let i=-1;for(const L of [40,24,14]){i=find(t.slice(0,L),0);if(i>=0)break}
+    if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
+    if(i<0)return;
+    let j=i;for(const L of [40,24]){const e=find(t.slice(-L),i);if(e>=0){j=e;break}}
+    if(j-i>25)j=i;
+    for(let k=i;k<=j;k++)ps[k].classList.add('cd');
+    const tag=document.createElement('div');tag.className='cdtag';tag.onclick=()=>editRow(r.id);
+    tag.innerHTML=`#${r.num||''} ${(r.codes||[]).map(c=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(c)}</span>`).join('')}${r.status==='pending'?' <span class="pill wp">ממתין</span>':''}`;
+    ps[i].before(tag);MARKED.push(j);
+  });
+  const b=$('rdLast');if(b)b.style.display=MARKED.length?'':'none';
+}
+function jumpPara(i){const ps=document.querySelectorAll('#reader p');const p=ps[Math.min(i,ps.length-1)];if(!p)return;document.querySelectorAll('#reader p.here').forEach(x=>x.classList.remove('here'));p.classList.add('here');p.scrollIntoView({block:'center'})}
+function jumpLastCoded(){if(!MARKED.length)return;jumpPara(Math.max(...MARKED))}
+let _posT=null;
+window.addEventListener('scroll',()=>{if(!RD||!$('reader'))return;clearTimeout(_posT);_posT=setTimeout(()=>{const ps=[...document.querySelectorAll('#reader p')];const i=ps.findIndex(p=>p.getBoundingClientRect().top>90);if(i>0)localStorage.setItem('tc_pos_'+RD.doc,i)},400)},{passive:true});
 document.addEventListener('selectionchange',()=>{
   const s=document.getSelection();const rd=$('reader');
   const on=!!(rd&&s&&s.rangeCount&&!s.isCollapsed&&rd.contains(s.anchorNode)&&String(s).trim().length>15);
@@ -597,9 +642,15 @@ let SF={q:'',stress:'',status:'',origin:'',type:'',lim:60,sort:'score'};
 function srcScore(s){
   let k=0;if(s.priority==='גבוהה')k+=4;if(OFFICIAL.includes(s.type))k+=3;if(s.status==='לקרוא')k+=2;if(s.status==='בקריאה')k+=3;if(s.origin==='סריקה')k-=2;if(s.status==='נדחה'||s.status==='קודד')k-=6;if((s.highlights||[]).length)k+=1;return k;
 }
-function vRead(){
+function vRead(o){
+  if(o&&o.stress){SF.stress=String(o.stress);SF.status='';SF.q=''}
   const origins=[...new Set(S.sources.map(s=>s.origin).filter(Boolean))];
-  $('main').innerHTML=`<div class="card"><div class="row"><h2 class="grow">רשימת קריאה</h2><button class="btn" onclick="addSource()">+ מקור</button><button class="btn s" onclick="suggestSources()">✨ הצע מקורות</button></div>
+  const ms=SF.stress&&SF.stress!=='none'?stressList().find(x=>String(x.n)===SF.stress):null;
+  const stc={};if(ms)S.sources.filter(x=>String(x.stress)===SF.stress).forEach(x=>stc[x.status]=(stc[x.status]||0)+1);
+  $('main').innerHTML=`<div class="card"><div class="lbl" style="margin-top:0">ציוני דרך</div><div class="row">${stressList().map(x=>`<button class="chip ${SF.stress===String(x.n)?'on':''}" onclick="SF.stress=SF.stress==='${x.n}'?'':'${x.n}';SF.status='';vRead()">${x.n} · ${esc(x.years)}</button>`).join('')}</div></div>
+  ${ms?`<div class="card" style="border-color:var(--ac)"><div class="row"><div class="grow"><h2 style="margin:0">${esc(stressName(ms.n))}</h2><div class="xs mu">${SRC_STATUS.map(x=>`${x}: ${stc[x]||0}`).join(' · ')} · ${approved().filter(r=>r.stress==ms.n).length} שורות מקודדות</div></div><button class="btn" onclick="suggestSources(${ms.n})">🔎 חפש מקורות לתאריכים</button><button class="btn s" onclick="addSource();_S.stress=${ms.n}">+ מקור ידני</button></div>
+  <div class="row" style="margin-top:6px">${['','לקרוא','בקריאה','לא נבדק','קודד'].map(x=>`<button class="chip ${SF.status===x?'on':''}" onclick="SF.status='${x}';vRead()">${x||'הכול'}</button>`).join('')}</div></div>`:''}
+  <div class="card"><div class="row"><h2 class="grow">רשימת קריאה</h2><button class="btn" onclick="addSource()">+ מקור</button><button class="btn s" onclick="suggestSources(SF.stress&&SF.stress!=='none'?+SF.stress:null)">✨ הצע מקורות</button></div>
   <div class="row" style="margin-top:8px"><input type="search" class="grow" placeholder="חיפוש בכותרת ובנימוק" value="${esc(SF.q)}" oninput="SF.q=this.value;SF.lim=60;drawSrc()"></div>
   <div class="row" style="margin-top:6px">
    <select onchange="SF.stress=this.value;drawSrc()"><option value="">כל נקודות השבר</option>${stressList().map(s=>`<option value="${s.n}"${SF.stress==s.n?' selected':''}>${esc(stressShort(s.n))}</option>`).join('')}<option value="none"${SF.stress==='none'?' selected':''}>ללא נקודה</option></select>
@@ -663,35 +714,72 @@ function hlToRow(id,i){
   const d=s.url?docForUrl(s.url,s.title,OFFICIAL.includes(s.type)?'דוח':'כתבה'):(()=>{const d={id:uid('d'),title:s.title,authors:'',publisher:'',kind:'אחר',url:'',primary:OFFICIAL.includes(s.type),notes:''};put('docs',d);return d})();
   closeM(1);editRow(null,newRow({doc:d.id,page:h.page||'',text:h.text,stress:s.stress,sourceRef:s.title+(s.url?', '+s.url:'')}));
 }
-async function suggestSources(){
-  modal(1,`<div class="hd"><h2>הצעת מקורות</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
-  <div class="lbl">נקודת שבר</div><select id="ssS">${stressList().map(s=>`<option value="${s.n}">${esc(stressName(s.n))}</option>`).join('')}</select>
-  <div class="lbl">מה לחפש (לא חובה)</div><textarea id="ssQ" rows="3" placeholder="למשל: פרוטוקולים של ועדת החוץ והביטחון אחרי המבצע; דוח רשמי על ההחלטה; מקור רשמי לממצא מסוים"></textarea>
+async function suggestSources(n0){
+  modal(1,`<div class="hd"><h2>חיפוש מקורות</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
+  <div class="lbl">ציון דרך</div><select id="ssS">${stressList().map(s=>`<option value="${s.n}"${n0==s.n?' selected':''}>${esc(stressName(s.n))}</option>`).join('')}</select>
+  <div class="row"><div class="grow"><div class="lbl">מתאריך</div><input type="date" id="ssF"></div><div class="grow"><div class="lbl">עד תאריך</div><input type="date" id="ssT"></div></div>
+  <div class="xs mu">התאריכים הם התקופה שהמקורות עוסקים בה (לא חובה). למשל: 8 ביולי עד 26 באוגוסט 2014.</div>
+  <div class="lbl">מה לחפש (לא חובה)</div><textarea id="ssQ" rows="3" placeholder="למשל: פרוטוקולים של ועדת החוץ והביטחון; דיוני הקבינט; מקור רשמי לממצא מסוים"></textarea>
   <div class="row" style="margin-top:6px"><label class="sm"><input type="checkbox" id="ssO" checked> העדף מקורות רשמיים וראשוניים</label></div>
   <button class="btn" style="margin-top:10px" onclick="runSuggest()">חפש</button><div id="ssOut" style="margin-top:10px"></div>`);
 }
 async function runSuggest(){
-  const n=+$('ssS').value,topic=$('ssQ').value.trim(),off=$('ssO').checked,out=$('ssOut');
+  const n=+$('ssS').value,off=$('ssO').checked,out=$('ssOut');
+  const df=$('ssF').value,dt=$('ssT').value,heD=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric'})};
+  const range=df||dt?`התקופה המבוקשת: ${df?'מ-'+heD(df):''} ${dt?'עד '+heD(dt):''}. חפש מקורות שעוסקים באירועים בטווח הזה, כולל מקורות מזמן אמת.`:'';
+  const topic=[$('ssQ').value.trim(),range].filter(Boolean).join('\n');
   const have=S.sources.filter(s=>s.stress==n).slice(0,60).map(s=>s.title.slice(0,120)).join('\n');
   try{
     out.innerHTML='<span class="spin">מנסח שאילתות חיפוש...</span>';
-    const q=parseJ(await claude([{type:'text',text:`תזה במדעי המדינה: שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023, ולמידה אסטרטגית.\nנקודת שבר: ${stressName(n)}.\n${topic?'החוקר מחפש: '+topic:''}\n${off?'עדיפות למקורות רשמיים וראשוניים: פרוטוקולים, דוחות מבקר המדינה, ועדות חקירה, מסמכי ממשלה, נאומים, ומחקרי INSS.':''}\nנסח 4 שאילתות חיפוש קצרות (רובן בעברית, אחת באנגלית). החזר JSON: {"queries":[""]}`}],800)).queries||[];
+    const q=parseJ(await claude([{type:'text',text:`תזה במדעי המדינה: שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023, ולמידה אסטרטגית.\nנקודת שבר: ${stressName(n)}.\n${topic?'החוקר מחפש: '+topic:''}\n${off?'עדיפות למקורות רשמיים וראשוניים: פרוטוקולים, דוחות מבקר המדינה, ועדות חקירה, מסמכי ממשלה, נאומים, ומחקרי INSS.':''}\nנסח 4 שאילתות חיפוש קצרות (רובן בעברית, אחת באנגלית). אם צוינה תקופה — שלב בשאילתות את החודש והשנה או את שם האירוע. החזר JSON: {"queries":[""]}`}],800)).queries||[];
     const res=[];
     for(const x of q.slice(0,4)){out.innerHTML=`<span class="spin">מחפש: ${esc(x)}</span>`;try{const j=await api('/api/search',{query:x,max:8});(j.results||[]).forEach(r=>{if(!res.some(y=>normUrl(y.url)===normUrl(r.url)))res.push({url:r.url,title:r.title,content:String(r.content||'').slice(0,500)})})}catch(e){out.innerHTML=`<div class="sug">החיפוש נכשל: ${esc(e.message)}</div>`;return}}
     const fresh=res.filter(r=>!S.sources.some(s=>s.url&&normUrl(s.url)===normUrl(r.url)));
     if(!fresh.length){out.innerHTML='<div class="empty">לא נמצאו מקורות חדשים</div>';return}
     out.innerHTML='<span class="spin">בוחר את הרלוונטיים...</span>';
-    const pick=parseJ(await claude([{type:'text',text:`נקודת שבר: ${stressName(n)}. ${topic?'החוקר מחפש: '+topic:''}\nתוצאות חיפוש:\n${JSON.stringify(fresh.map((r,i)=>({i,title:r.title,url:r.url,snippet:r.content})))}\n\nמקורות שכבר ברשימה:\n${have}\n\nבחר עד 10 תוצאות שרלוונטיות באמת לתזה ואינן כפילות. לכל אחת: type מתוך ${JSON.stringify(SRC_TYPES)}, priority ("גבוהה" או "רגילה"), why — משפט אחד בעברית על הרלוונטיות, מתוך מה שמופיע בתוצאה בלבד. החזר JSON: {"items":[{"i":0,"type":"","priority":"","why":""}]}`}],2500));
-    window._SUG=(pick.items||[]).filter(x=>fresh[x.i]).map(x=>({id:uid('s'),title:fresh[x.i].title,url:fresh[x.i].url,type:SRC_TYPES.includes(x.type)?x.type:'אחר',stress:n,priority:x.priority==='גבוהה'?'גבוהה':'רגילה',why:x.why||'',origin:'הצעה',status:'לקרוא',date:'',highlights:[],added:Date.now()}));
+    const pick=parseJ(await claude([{type:'text',text:`נקודת שבר: ${stressName(n)}. ${topic?'החוקר מחפש: '+topic:''}${range?' העדף תוצאות שעוסקות בתקופה הזו בדיוק.':''}\nתוצאות חיפוש:\n${JSON.stringify(fresh.map((r,i)=>({i,title:r.title,url:r.url,snippet:r.content})))}\n\nמקורות שכבר ברשימה:\n${have}\n\nבחר עד 10 תוצאות שרלוונטיות באמת לתזה ואינן כפילות. לכל אחת: type מתוך ${JSON.stringify(SRC_TYPES)}, priority ("גבוהה" או "רגילה"), why — משפט אחד בעברית על הרלוונטיות, מתוך מה שמופיע בתוצאה בלבד. החזר JSON: {"items":[{"i":0,"type":"","priority":"","why":""}]}`}],2500));
+    window._SUG=(pick.items||[]).filter(x=>fresh[x.i]).map(x=>({id:uid('s'),title:fresh[x.i].title,url:fresh[x.i].url,type:SRC_TYPES.includes(x.type)?x.type:'אחר',stress:n,priority:x.priority==='גבוהה'?'גבוהה':'רגילה',why:x.why||'',origin:'הצעה',status:'לקרוא',date:[df,dt].filter(Boolean).join(' – '),highlights:[],added:Date.now()}));
     out.innerHTML=_SUG.length?_SUG.map((s,i)=>`<div class="rc" id="sg${i}"><div class="meta"><span>${esc(s.type)}</span>${s.priority==='גבוהה'?'<span class="pill hi">גבוהה</span>':''}</div><div class="txt">${esc(s.title)}</div><div class="note">${esc(s.why)}</div><div class="xs" style="direction:ltr;text-align:left;word-break:break-all"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div><div class="row" style="margin-top:6px"><button class="btn g" onclick="put('sources',_SUG[${i}],'הצעת מקור');$('sg${i}').remove()">✓ הוסף</button><button class="btn t" onclick="$('sg${i}').remove()">✗ דחה</button></div></div>`).join(''):'<div class="empty">לא נמצאו מקורות רלוונטיים</div>';
   }catch(e){out.innerHTML=`<div class="sug">נכשל: ${esc(e.message)}</div>`}
 }
 // ═════════════ MORE ═════════════
 function vMore(){
-  const subs=[['codes','ספר הקודים'],['findings','ממצאים'],['docs','מסמכים'],['tasks','משימות מחקר'],['funding','מימון קטארי'],['hints','כללי פענוח'],['rules','כללי קידוד'],['log','יומן שינויים'],['backup','גיבוי וייבוא'],['settings','הגדרות']];
+  const subs=[['journal','יומן התזה'],['codes','ספר הקודים'],['findings','ממצאים'],['docs','מסמכים'],['tasks','משימות מחקר'],['funding','מימון קטארי'],['hints','כללי פענוח'],['rules','כללי קידוד'],['log','יומן שינויים'],['backup','גיבוי וייבוא'],['settings','הגדרות']];
   $('main').innerHTML=`<div class="tabs2">${subs.map(([k,l])=>`<button class="chip ${SUB===k?'on':''}" onclick="SUB='${k}';vMore()">${l}</button>`).join('')}</div><div id="moreBody"></div>`;
-  ({codes:mCodes,findings:mFindings,docs:mDocs,tasks:()=>mTable('tasks'),funding:()=>mTable('funding'),hints:()=>mTable('hints'),rules:mRules,log:mLog,backup:mBackup,settings:mSettings})[SUB]();
+  ({journal:mJournal,codes:mCodes,findings:mFindings,docs:mDocs,tasks:()=>mTable('tasks'),funding:()=>mTable('funding'),hints:()=>mTable('hints'),rules:mRules,log:mLog,backup:mBackup,settings:mSettings})[SUB]();
 }
+// ── thesis journal ──
+let JQ='';
+function jHtml(md,q){
+  const hl=t=>{let h=esc(t);if(q){q.split(/\s+/).filter(Boolean).forEach(w=>{const re=new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');h=h.replace(re,m=>`<mark>${m}</mark>`)})}return h};
+  let out='',ul=false;
+  md.split('\n').forEach(l=>{
+    const t=l.trim();
+    if(/^- /.test(t)||/^\s{2,}- /.test(l)){if(!ul){out+='<ul>';ul=true}out+=`<li>${hl(t.replace(/^- /,''))}</li>`;return}
+    if(ul){out+='</ul>';ul=false}
+    if(/^# /.test(t))out+=`<h2>${hl(t.slice(2))}</h2>`;else if(/^#{2,3} /.test(t))out+=`<h3>${hl(t.replace(/^#+ /,''))}</h3>`;else if(t)out+=`<p>${hl(t)}</p>`;
+  });
+  if(ul)out+='</ul>';return out;
+}
+function mJournal(){
+  const j=setting('journal');
+  if(!j.text){
+    $('moreBody').innerHTML=`<div class="card"><h2>יומן התזה</h2><div class="sm mu">היומן מרכז את הרעיונות, הממצאים וההחלטות מהשיחות על התזה. הוא עוד לא נטען לשרת.</div><button class="btn" style="margin-top:10px" onclick="jSeed()">טען את היומן (עדכון 7 בדצמבר 2026)</button></div>`;return;
+  }
+  const secs=[];let cur={h:'',body:[]};
+  j.text.split('\n').forEach(l=>{if(/^## /.test(l)){secs.push(cur);cur={h:l.slice(3).trim(),body:[]}}else cur.body.push(l)});secs.push(cur);
+  const q=JQ.trim(),qn=norm(q);
+  const qw=qn.split(/\s+/).filter(Boolean);const shown=secs.filter(x=>{const t=norm(x.h+' '+x.body.join(' '));return qw.every(w=>t.includes(w))});
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><h2 class="grow" style="margin:0">יומן התזה</h2><button class="btn" onclick="jAdd()">+ רשומה</button><button class="btn s" onclick="jEdit()">עריכה</button><button class="btn t" onclick="dl(new Blob([setting('journal').text],{type:'text/markdown'}),'thesis-journal.md')">הורד</button></div>
+  <div class="xs mu">עודכן ${j.updated?new Date(j.updated).toLocaleString('he-IL'):''} · ${secs.length-1} נושאים</div>
+  <input type="search" style="margin-top:8px" placeholder="חיפוש ביומן (למשל: ק3, מעבר בין-דורי, סח)" value="${esc(JQ)}" oninput="JQ=this.value;clearTimeout(window._jt);window._jt=setTimeout(mJournal,300)"></div>
+  <div class="jr">${shown.map((x,i)=>x.h?`<details class="js"${qn||i<1?' open':''}><summary>${esc(x.h)}</summary>${jHtml(x.body.join('\n'),q)}</details>`:`<div class="card">${jHtml(x.body.join('\n'),q)}</div>`).join('')||'<div class="empty">לא נמצא</div>'}</div>`;
+  const inp=document.querySelector('#moreBody input[type=search]');if(inp&&q){inp.focus();inp.setSelectionRange(q.length,q.length)}
+}
+function jSeed(){const t=($('journalSeed')||{}).textContent||'';if(!t.trim()){toast('היומן לא נמצא בקובץ');return}put('settings',{id:'journal',text:t.trim(),updated:Date.now()},'טעינת יומן התזה');toast('היומן נטען');mJournal()}
+function jEdit(){modal(1,`<div class="hd"><h2>עריכת היומן</h2><button class="btn t" onclick="closeM(1)">סגור</button></div><div class="xs mu">כותרת נושא מתחילה ב-"## ", פריט ב-"- ".</div><textarea id="jT" rows="24" dir="rtl">${esc(setting('journal').text||'')}</textarea><button class="btn" style="margin-top:8px" onclick="put('settings',{id:'journal',text:$('jT').value,updated:Date.now()},'עריכת יומן');closeM(1);mJournal();toast('נשמר')">שמור</button>`)}
+function jAdd(){modal(1,`<div class="hd"><h2>רשומה חדשה ביומן</h2><button class="btn t" onclick="closeM(1)">סגור</button></div><div class="lbl">נושא</div><input type="text" id="jH" placeholder="למשל: רעיון על המעבר הבין-דורי"><div class="lbl">התוכן</div><textarea id="jB" rows="8" placeholder="אפשר להדביק כאן גם סיכום שקיבלת בשיחה"></textarea><button class="btn" style="margin-top:8px" onclick="jSaveAdd()">הוסף</button>`)}
+function jSaveAdd(){const h=$('jH').value.trim(),b=$('jB').value.trim();if(!b)return;const d=new Date().toLocaleDateString('he-IL');const body=b.split('\n').map(l=>l.trim()?(/^[-#]/.test(l.trim())?l:'- '+l.trim()):l).join('\n');const j=setting('journal');put('settings',{id:'journal',text:(j.text||'').trimEnd()+`\n\n## ${h||'רשומה'} (${d})\n${body}`,updated:Date.now()},'רשומה ביומן');closeM(1);JQ='';mJournal();toast('נוסף')}
 // ── codes ──
 function mCodes(){
   const cnt={};S.rows.forEach(r=>(r.codes||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
@@ -772,7 +860,7 @@ function editFinding(id){
 }
 // ── docs ──
 function mDocs(){
-  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">מסמך שמסומן "ראשוני" נחשב מקור רשמי בבדיקת הפערים של הממצאים.</div><button class="btn" onclick="editDoc(null,()=>mDocs())">+ מסמך</button></div></div>`+S.docs.map(d=>`<div class="rc" onclick="editDoc('${d.id}',()=>mDocs())"><div class="meta"><span>${esc(d.kind)}</span>${d.primary?'<span class="pill ok">ראשוני</span>':''}<span>${S.rows.filter(r=>r.doc===d.id).length} שורות</span></div><div><b>${esc(d.title)}</b></div><div class="note">${esc([d.authors,d.publisher,d.url].filter(Boolean).join(' · '))}</div></div>`).join('');
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">מסמך שמסומן "ראשוני" נחשב מקור רשמי בבדיקת הפערים של הממצאים.</div><button class="btn" onclick="editDoc(null,()=>mDocs())">+ מסמך</button></div></div>`+S.docs.map(d=>`<div class="rc" onclick="editDoc('${d.id}',()=>mDocs())"><div class="meta"><span>${esc(d.kind)}</span>${d.primary?'<span class="pill ok">ראשוני</span>':''}<span>${S.rows.filter(r=>r.doc===d.id).length} שורות</span>${JSON.parse(localStorage.getItem('tc_rdcache')||'[]').includes(d.id)?`<button class="btn s" style="padding:2px 10px" onclick="event.stopPropagation();openCachedDoc('${d.id}')">פתח לקריאה</button>`:''}</div><div><b>${esc(d.title)}</b></div><div class="note">${esc([d.authors,d.publisher,d.url].filter(Boolean).join(' · '))}</div></div>`).join('');
 }
 // ── generic tables ──
 const TSPEC={tasks:{title:'משימות מחקר',f:[['task','משימה',2],['why','למה זה חשוב / פירוט',5],['type','סוג'],['ref','הפניה'],['stage','שלב'],['status','סטטוס']],head:x=>x.task,sub:x=>`${x.status||''} · ${x.stage||''}`},
@@ -848,18 +936,375 @@ async function saveSettings(){
   catch(e){$('stS').textContent='✗ '+e.message}
 }
 // ═════════════ init ═════════════
+function migrate(){
+  if(!S.codes.length)return;
+  if(!CODE['עמי']){put('codes',{id:'עמי',name:'עמימות מכוונת',layer:'החלטה',hyp:'H3',dir:'מאשש',field:'',pillar:'',indicator:'',evidence:'ראיה מספיקה כשמתועד שהעמימות נבחרה במודע',usage:'ניסוח מכוון של הסכם, יעד או התחייבות בלי רף ברור, כדי להשיג הסכמה או להימנע מעימות פוליטי — ולכן גם בלי אפשרות להיכשל בו (חוסם הפרכה). למשל פרס: "ככל שיהיה עמום יותר, כן ייענה בהסכמה רחבה יותר" (מלכודת אוסלו, עמ\' 47). קרוב להיעדר אסטרטגיה (הא) ולסינון מידע בדרך לדרג המחליט (סנ). בהערה: מי בחר בעמימות, במה, ומה נמנע בזכותה',struct:[],active:true,sort:905},'קוד חדש: עמי');indexAll()}
+}
+// ═════════════ init ═════════════
 async function boot(){
   await idb.open();
   const c=await idb.get('data');if(c){TABLES.forEach(t=>S[t]=c[t]||[]);indexAll()}
   syncLabel();
   const h=location.hash.match(/^#add\?(.*)$/);
   go('dash');
-  if(CFG.api&&CFG.token){await loadAll(!!c);render();flush()}
+  if(CFG.api&&CFG.token){await loadAll(!!c);migrate();render();flush()}
   if(h){const p=new URLSearchParams(h[1]);history.replaceState(null,'',location.pathname);const u=p.get('url'),t=p.get('text');
     if(u&&!t){const s={id:uid('s'),title:p.get('title')||u,type:'עיתונות',url:u,stress:null,priority:'רגילה',why:'',origin:'ידני',status:'לקרוא',date:'',highlights:[],added:Date.now()};go('read');window._S=s;editSource(null);_S.url=u;_S.title=s.title;$('esU').value=u;$('esT').value=s.title}
     else if(t){go('code');const d=u?docForUrl(u,p.get('title')||u,'כתבה'):S.docs[0];editRow(null,newRow({doc:d&&d.id,text:t,sourceRef:[p.get('title'),u].filter(Boolean).join(', ')}))}}
 }
 boot();
+</script>
+<script type="text/plain" id="journalSeed">
+# יומן התזה — רעיונות, ממצאים והחלטות מתוך שיחה 2 (קידוד "תיק עזה", פרקים 18–34)
+עודכן: 7 בדצמבר 2026. מקור: השיחה "תזה מדעי המדינה - 2". נועד להעלאה לידע של הפרויקט, כדי שכל שיחה חדשה תתחיל מכאן.
+מוסכמות: "יובל:" = רעיון או ניסוח של יובל (במירכאות — מילותיו). "הצעה (לא אומצה)" / "אומץ" כמו בטבלה. ציטוטים מהספר — כלשונם בטבלת הקידוד; כאן מקוצרים.
+
+## עיקרי הדברים (אינדקס מהיר)
+- הממצא המרכזי: מערכת הביטחון מציגה את המידע, מנסחת את החלופות וממליצה על הוויתור, והדרג המדיני הולך אחריה (מסמך שב"כ 10/2022; "700 הרוגים"; "צה"ל היה גורם מרסן"; סמוטריץ' 9/2023 "טקס חסר משמעות"; אהרונוביץ' בדוח המבקר על צוק איתן). → H3 הורחבה ל"אינטרס ארגוני ושליטה במסגור החלופות"; מערכת הביטחון העדיפה בעיקר את ק4, והפתרון הטכנולוגי משרת את ק4.
+- רעיון יסוד של יובל: המעבר הבין-דורי של הקונספציה — ארבעה תנאים מדידים (נשא ארגוני מחויב; חוזקו מול ארגונים אחרים; שליטה בייצור הידע; מנגנון העברה פנימי/קידום). השוואה ל-1973. בלי לתת שם למנגנון ב-MA.
+- גרעין יציב (ק3, ק4, חמ) וחגורה מגינה משתנה — מבנה לקטוש; "החלפת קבלן המשנה" (הרשות → חמאס); "קונספציית האם" (חזרת הרשות, חר).
+- למידה במעגל אחד בלבד: הכלי משתנה (מזוודות → האו"ם → מכבסת הדלק; מכשול; כיפת ברזל), ההנחה נשארת.
+- עקביות מוסדית למרות חילופי אנשים וממשלות (ליברמן, בנט, גנץ, ממשלת "ימין מלא-מלא"); עמדה אחידה בשבוע שלפני 7.10.
+- אותה מדיניות בשתי הצדקות הפוכות (שמאל: חזרת הרשות; ימין: מניעת מדינה פלסטינית) — שתיהן על אפשרות שלא הייתה קיימת.
+- המידע על הכוונות היה פומבי ורצוף; alt2 נדחה ברמת הכוונות; הטעיה (הט) טקטית ואינה מחזקת אותו. אותו מנגנון מול ערפאת (לבדוק ב"מלכודת אוסלו").
+- ניצחון מדומה (נד) — שומר החומות כניצחון בשתי התפיסות; גניזת תחקיר המטרו.
+- מעבר חמאס מלחץ פיזי (גד) לסחיטה (סח) והצהרות (הכ); בישראל נקרא כהרתעה. ב-11 מ-16 מקרי סח ישראל נענתה; נימוק הוויתור — בעיקר המלצת מערכת הביטחון.
+
+## פרק 18 — עסקת שליט
+- עסקת שליט: אירועים שלא כוסו → לצ (לחץ ציבורי פנימי מאורגן; H3 + alt1, אילוץ חיצוני ולא קיבעון) ו-נע (נטישת עיקרון מוצהר — נתניהו חתם בניגוד לדבריו; ראיה מורכבת ל-H1: הדבקות נשברת דווקא לכיוון הנוח; Decoupling ברמת הפרט).
+- תעמולת חמאס בנושא שליט → קוד נפרד מת ולא הכ. נימוק: ערך הכ הוא שהיא הודעה מראש על כוונה, חסינה לטענת הטיית בדיעבד, ועליה נשען הטיעון נגד alt2.
+- מתנגדי העסקה → א רק כשיש תחזית מוחשית ובת-בדיקה; התנגדות עקרונית = רקע; השתקה → תב.
+- "אנחנו יודעים להתמודד" (יובל זיהה כמשפט חוזר באנשי מערכת הביטחון) → יל, חוסם הפרכה: מאפשר לקבל סיכון בלי להתחייב למענה בר-בדיקה. שורות 225, 239, 286 לתיוג לאחור.
+- ראש שב"כ ש"מדברר" את חמאס → המ + חמ (המ רק בתדרוך רשמי). יורם כהן (2012, הרצאה פומבית): מדייק בנתוני ההתעצמות לגוש דן והופך אותם לראיה לכוונה הגנתית — התצורה של הראיה המכרעת.
+- רעיון של יובל: החשש ממלחמה עשוי להפוך לעיקר העיקרים גם בלי נימוק — "לא רוצים מלחמה בכל מחיר" — אולי התפתחות של הקונספציה על ציר נוסף; לאבולוציית הטיעונים יש משמעות. → קוד אמ (הימנעות ממלחמה כעיקרון); בכל מופע של הימנעות ממלחמה לרשום את סוג הנימוק (עלות / מדיני / יכולת / ללא) כדי למדוד אם הנימוקים מתדלדלים כשהמסקנה קבועה; גם קריטריון למשימה 14 (alt1 מול קיבעון).
+- ממצאי פרק 18 (שורות 513–553):
+  1. מבחן השונות של H1 יצא הפוך: הוותיקים (דיסקין, דגן) התנגדו לעסקה, המחליפים שנתניהו מינה ב-2011 (כהן, פרדו, וגם כוכבי) תמכו ללא סייג. פעם שנייה שהדרג המדיני מחליף ראשי מערכת מתנגדים לפני ההחלטה (הראשונה: יעלון ודיכטר לפני ההתנתקות, שורה 203). רלוונטי ל-H2.
+  2. יל בצורתו החדה: יורם כהן כימת בזמן אמת "60% חוזרים לטרור" ומיד "נוכל להתמודד"; גנץ "בר-הכלה"; אלוף פיקוד המרכז 2010. מסר הקמפיין "ניתן ואפשר להתמודד עם המחיר" זהה בניסוחו — לבדוק מי השפיע על מי.
+  3. הצימוד לצ ← מת קבוע בהודעת הממשלה הרשמית (17.3.2009): גורמי הביטחון קבעו שהקמפיין הקשיח את חמאס, והזהירו שנזק כבד ייגרם משחרור כל הרוצחים — התממש. דיסקין וידלין העריכו בזמן אמת שביקור ברק באוהל העלה את המחיר. המערכת זיהתה את המנגנון בזמן אמת וההחלטה לא השתנתה.
+  - נוסף: שליח המדינה חגי הדס הפעיל לחץ על ראש הממשלה שמינה אותו (גבול גורם רשמי/גורם לחץ — H2). "מכתב" בכירי הביטחון לשעבר בעד שחרור רוצחים (2011) כבן זוג ל"מכתב האלופים" בעד ההתנתקות. חנוך דאום: "חנקנו טענות נגד"; רונן צור: הקמפיין נועד שתשתתקנה האמירות על המחיר (תב). אובדן המודיעין ברצועה אחרי ההתנתקות — חוסר מידע אמיתי אך באיתור החטוף, לא בהערכת האיום, ולכן לא מחזק alt2.
+- פרק 18 סוף: כ-80% ממשוחררי שליט שבו לטרור (שב"כ) מול "יודעים להתמודד" (298) ו"תרומה נמוכה לטרור" (299); סינוואר וג'עברי הצהירו כבר באוקטובר 2011 על חטיפות נוספות — התממש. נתניהו בעצמו: שרה שכנעה (נימוק רגשי, לא הערכת מצב).
+## שאלות תיוג שהן גם החלטות מושגיות
+- התמגנות לא-טכנולוגית (ברושים להסוואת כבישים) → פט; לרשום סוג הגנה: טכנולוגית / הנדסית / פסיבית.
+- גנץ "שקט יענה בשקט" → אמ ולא ימ (שקט הוא תנאי בר-בדיקה); אם "חמאס מורתע" → אמ+חמ.
+- מפקדים: חמאס חי במתח בין ריבונות להתנגדות, ואין אינטרס להפילו כי החלופה מיליטנטית יותר → ק2 (ההנחה הדינמית מוחלת על חמאס במקום הרשות) + הס (הסדרה כהעדפה); כנימוק להימנעות → "מדיני".
+## פרק 19 — "לישראל אין עניין כרגע להפיל את שלטון חמאס" (נוב' 2011 – אוק' 2012)
+- עמ' 316: מעבר מלחץ (המצור "כשל") לתמריץ בלי שינוי ההנחה שתנאים חומריים יכתיבו התנהגות — דוגמה מובהקת ללמידה טקטית לפי הגדרת ק4.
+- עמ' 318: יששכרוף מכנה את הצהרות חמאס "סיסמאות ריקות" — באותו פרק הכ מפורשות (308, 314).
+- הצמדה של המחברים: ישראל בטקטיקה, חמאס בתכנון ארוך טווח. "בכיר במערכת הביטחון": אין עניין להפיל את חמאס כי החלופה מיליטנטית יותר (ק2+הס).
+- סתירה פנימית: רוסו "אין גוף אחד ששולט ברצועה" מול דובר צה"ל "חמאס אחראי לכל ירי" (ק3).
+- תש: דגן יולי 2012 "האיום הצבאי נעלם ל-3–5 שנים" — התבדה תוך 4 חודשים. גלעד: "ההרתעה עדיין קיימת" מיד אחרי סבב שחמאס הוביל.
+- ברושים בעוטף (3 מיליון ש"ח) — ההגנה מצמצמת את השטח האזרחי במקום להסיר את האיום.
+## פרק 20 — עמוד ענן (שאלות התיוג של יובל וההכרעות)
+- נתניהו 15.10.2012: היעדר מלחמה כהישג → אמ+בי (נימוק "יכולת"). נתניהו 2019: לא לכבוש כי אז מחזיקים 2 מיליון פלסטינים → נכ+אמ+הש.
+- איומי גנרלים → תמ. יובל שאל אם תמ רק לפוליטיקאים: לא — המבחן סוג האמירה; כשהאיום מגנרל לרשום בהערה: הדרג המקצועי משתתף בייצור הלגיטימציה (H1).
+- "שקט ייענה בשקט" → אמ; עם "ואש תיענה באש" → +תמ.
+- ביקורת מימין על ניהול המבצע → א רק עם תחזית מוחשית; אחרת רקע.
+- ברק: יעדים (מעורפלים) הושגו במלואם → ימ+הת (+פג אם מפרט נזק).
+- חיים רמון (אחריות לאוסלו ולהתנתקות) תומך בכניסה לעזה ובמסירתה לליגה הערבית/לרשות: הצעתי שת; יובל תיקן — זה לא שינוי תודעה, רמון לא עשה חשבון נפש ועדיין רואה באוסלו ובהתנתקות מהלכים נכונים; "ק3 קלאסי": לכבוש, לשלם, ולמסור לרשות כאילו לא היה 2006. → ק3 בלבד (+ק2 אם מנמק ביציבות); שינוי אמצעי בלי שינוי הנחה = single-loop, ראיה בעד H1.
+- גנץ "יהיה ברור יותר לצד השני מה קרה לו", "לא להיות מתוסכלים מהפגנות" → חמ+ימ (הורדת רף); ביטול מחאה ציבורית — רלוונטי ל-H2.
+- דיסקין מבקר משמאל בלי חלופה. יובל: "מה שמפריע לי זה היעדר האלטרנטיבה"; "התעצמות חמאס נשאיר לעובדות ולא לפרשנות"; "ביקורת שעוד תגיע הרבה אבל היא חסרת משמעות. השאלה מה הוא היה עושה אם היה ראש הממשלה" → קוד חדש בח (ביקורת ללא חלופה): מי מבקר, מה, ומה הוא עצמו המליץ/עשה בתפקיד. הדפוס: גם המבקרים לא מציעים יציאה מהמסגרת — הקונספציה משותפת לכל הקשת (משימה 30).
+- "היעדר האסטרטגיה נוסחה לאסטרטגיה" (יובל) — ענבר ושמיר, "כיסוח הדשא" (בגין-סאדאת, בר-אילן, 2013) → ק+אמ, "הא שנוסח כאסטרטגיה": נקודת המעבר מפרקטיקה לדוקטרינה מוצהרת; ויתור מפורש על ק2. מבקרי המבצעים מוצגים כמי "שאינו מבין את הרציונל" → תב. מקור בעדיפות גבוהה. הערה: איתן שמיר הוא ראש המחלקה שאישר את שאלת המחקר — לחשוב מראש על הניסוח בפרק הדיון.
+- הפרימטר אחרי עמוד ענן: יובל — "כמעט כל ה-הס עד כה היו הפסקת ירי וחמאס המשיך להתעצם. כאן יש ממש סוג של תבוסה קטנה במסגרת ההסדרה וזה חדש" → קוד ומ (ויתור מבצעי בהסדרה): מה ניתן, האם היריב הרחיב, האם ישראל החזירה לקדמות; משמש למדידת שלבי מודל הנסיגה. 300 מטר והפסקת חיסולים → חמאס שחק את הפרימטר מ-23.11.2012 — מבשר את 2018 ואת 7 באוקטובר.
+- יובל: התקרבות לגדר היא עצ גם אם אינה טילים — אסקלציה של צורת הפעילות; בולטת כי צמודה לגדר וכי אנו יודעים לאן הובילה, אך היו כאלה קודם (טווח, אזורי שיגור, מפעלי נשק) → בכל עצ לרשום סוג: אמצעים / פריסה / אופן פעולה — לראות מתי ההתעצמות עברה מבניית יכולת בתוך הרצועה ללחץ על קו הגבול.
+## פרק 20 — עמוד ענן, "הולדתה של הקונספציה" (שורות ~594–637)
+- ממצא: כיסוח הדשא נוסח בפי הדרג המחליט שנה לפני ענבר ושמיר — יעלון 10/2012 "תפקידנו לרווח בין ההסלמות"; הראל ויששכרוף 11/2012 "תחזוקת ההרתעה". המאמר מנסח בדיעבד פרקטיקה קיימת.
+- מסקנת המחברים: "המערכת הישראלית — בממשלות שמאל וימין, בדרג הצבאי ובדרג המדיני — לא מאמינה בחיסול שלטון חמאס".
+- אלוף בן: ישראל מייעדת לחמאס תפקיד כשל חיזבאללה — ק3 בגרסה הבשלה: חמאס כקבלן הביטחון; ישראל מימנה את שלטון חמאס בשקלים במשאיות.
+- יעדי ברק ללא יעד מיטוט חמאס; "המטרות הושגו במלואן". חמאס ראה בעמוד ענן ניצחון (ירי לגוש דן — מימוש דברי יורם כהן). כרזות תודה לאיראן — סותר את "ההתרחקות" של כהן.
+- קובץ INSS: גם בוגרי המערכת הצבאית לא אתגרו את ההכרה בשלטון חמאס — איילנד (שיפור כלכלי = ריסון; להכיר רשמית), דקל, ידלין ("עקרון האחריות"), הלוי (הכרה בחמאס, מסלול סעודיה–מצרים).
+- ביקור אמיר קטאר 23.10.2012, 407 מיליון דולר, הקמת הוועדה הקטארית (אל-עמאדי) — מקור צינור הכסף; פרס/משרד החוץ הזהירו שהכסף יממן טילים.
+- נתניהו 2019: לא כבשנו כי היינו צריכים להחזיק 2 מיליון או לתת למישהו — "אף אחד לא התנדב" (ק3 משתמע).
+- דיסקין: ביקורת (חמאס התחזק מדינית) והחלופה שלו עצמו — הרגעה ארוכה ופתרון ביו"ש — כלומר המדיניות שביקר (בח).
+## פרק 21 — לקראת צוק איתן (2013–2014), שאלות של יובל
+- ההפגנות על הגדר מתחילת 2014: הצעתי עצ; יובל: "עצ זו התעצמות — צבאית, נשק, טווח, מנהרות, מדינית. זה נופל יותר תחת מע אבל זו לא מלחמה. זו דרך חדשה שלהם לשחוק את ישראל, ואחר כך יעשו בזה שימוש נרחב כדי להרגיל את ישראל לקבל אלפי עזתים על הגדרות". הצעתי הר (הרגלה); יובל: "הרגלה לא מתאים, זה תוצר לוואי שהגיע מאוחר יותר. בוא נשאל קודם איזו מטרה בתזה משרת האירוע". מסקנה: משרת (1) את מודל הנסיגה — שחיקת הקו שהוויתור יצר; (2) מבחן ל-H1 — האם ישראל פירשה אות חדש כשינוי או כ"הפרות סדר". יובל: עדיין אין ויתור מבצעי — צה"ל ירה ואף הרג מתפרעים, ולכן ומ לא מדויק לשלב הזה → מ (מציאות) עם הערה "ניסיון חמאס לשחוק את הפרימטר; צה"ל עדיין אוכף בירי"; ומ ייכנס בנקודה שבה האכיפה נחלשת. הקוד המשמעותי — על התגובה הישראלית (הע/חמ/בי), שם נמדדת הלמידה.
+- אימוני חמאס המדמים פשיטה על עמדות ופריצה לבסיס → עצ (סוג: אימון לתרחיש התקפי); אם פורסם בידי חמאס → +הכ.
+- חומרי בנייה שהעבירה ישראל שימשו למנהרה התקפית לחטיפה → מנ+חד+ק4, "אות מפריך ל-ק4"; לבדוק אם ההקלות נמשכו אחרי הגילוי.
+- יעלון מעביר את אבטחת יישובי העוטף מהצבא לתושבים זמן קצר אחרי גילוי שתי מנהרות חודרות → הק+הע: האות הגיע וכיוון ההחלטה הפוך לו.
+- מצרים ומעמד חמאס כארגון טרור: במרץ 2014 איסור פעילות; הוגדר בפברואר 2015 (הזרוע הצבאית בינואר 2015); בוטל בערעור ב-6.6.2015 (משימה 35).
+- "אינו חותר להסלמה למרות הרטוריקה המתלהמת" (יובל: "את כל הדמיונות האלה") → חמ+הע (האות נפסל מראש כרטוריקה). גורם ביטחוני: "הרימו דגל לבן", "חמאס פעל מהר להרגעת הרוחות" → הת+אמ+חמ (+ק3).
+- ניצן אלון: "נחלשים ברמה המבצעית והאסטרטגית" → פג+חמ; מופרך בפסקה שאחריו — ירי גבר ולראשונה מאז עמוד ענן חמאס ירה בעצמו.
+- ממצאי פרק 21 (שורות 638–686): (א) סא"ל אבי שלו, מת"ק, ינואר 2013: החשש שחמאס ינצל את חומרי הבנייה "עומד בעינו, אך צה"ל ימשיך לפעול" (יל) — והמנהרה לעין השלושה (10/2013) נבנתה בדיוק מחומרים אלה; ההקלות "נעצרו עד להערכת מצב" — לבדוק אם חודשו. (ב) ההחלטה להוציא חיילים מיישובי העוטף פורסמה 17.9.2013 ומומשה 31.10.2013 — אחרי חשיפת המנהרה ובלי שינוי ("שיקולים מבצעיים בלבד"); פרג'ון: "אסור לחכות לאסון הבא". (ג) ישראל צמצמה בעצמה את הפרימטר מ-300 ל-100 מ' (נע+ומ). (ד) נתניהו 11/2013: "ירידה של 98% — הושגה הרתעה משמעותית", ובאותו נאום מזהה את "התווך התת-קרקעי" — לא חוסר מידע (alt2). (ה) צה"ל 3/2014 מזהה "פיגוע מדף" אסטרטגי ליום פקודה. (ו) תרגילי פשיטה על עמדות ופריצה לבסיס בגלוי (יוני 2013). (ז) בחמאס הבינו שהדרך להמשיך לחפור בלי הפרעה היא לשמור על שקט ברקטות — בסיס ההונאה; בישראל ראו בשקט הוכחה להרתעה. (ח) "המדיניות המפוצלת": פתחי חמאד, אחראי על אכיפת הרגיעה בעזה, מכוון חוליית חטיפה ביו"ש. (ט) חמאס משדר לישראל בדיוק את נימוק ה-הס ("בלעדינו — אנרכיה") — זהה לדברי הבכיר הביטחוני.
+- החלטה (יובל): קובץ ממצאים נפרד — לחכות לסוף הספר, כדי שיהיה רצף היסטורי ופחות פינות לא סגורות. בינתיים ממצאים בעמודת "הערה".
+## פרק 22 — צוק איתן (2014)
+- גנץ התכחש לדו"ח שב"כ שהזהיר מאיום המנהרות: הצעתי המ+הע; יובל: "הונאה עצמית מרגיש לי מעט מדי. יש כאן קונספציה שקשורה לזלזול ביכולות שלהם" → קוד חדש זי (זלזול ביכולת היריב): ההנחה שהיריב אינו מסוגל למהלך מורכב גם כשיש מידע אחר; ציר נפרד בקונספציה ערב 7 באוקטובר, לצד חמ (כוונה מול יכולת). יובל: "ויש מצב שהוא כבר התאים קודם". מועמדים לאחור: דגן 7/2012 (317, שורה 589), רונן כהן "תרומה נמוכה לטרור" (299, שורה 550).
+- נתניהו 11/2013 מגדיר את המנהרות כאחד מארבעת האיומים המשמעותיים, בפגישה עם השב"כ → מנ+המ; ראיה נגד alt2; מבחן הלמידה — האם הוקצו משאבים (הק).
+- ויכוח ההערכות בדיעבד אחרי צוק איתן (גנרלים מנקים את שמם) → קוד בד (טענה בדיעבד): מי טוען, מה היה ידוע ומתי, מי מכחיש, האם יש מסמך מזמן אמת (רק אז smoking gun). מכתב השב"כ עמ' 356 מצמצם בעצמו: לא התרעה למלחמה אלא מידע על היערכות ועל כוונה לפיגוע גדול — ההבחנה התרעה-לפיגוע מול התרעה-למלחמה לבדיקה.
+- יוסי כהן (ראש המל"ל) לא עדכן את הקבינט "כל עוד אין התרעה בפועל": הצעתי הע; יובל: "למה זו הונאה עצמית?" → קוד חדש סנ (סינון מידע בדרך לדרג המחליט); הע = הדרג המחליט פוסל אות שהגיע אליו. ועל המשקל הראייתי יובל: "זו ראיה רק אם אחרי צוק איתן הם שינו את דעתם ותבעו מדיניות חדשה. אם אחרי צוק איתן, כשנחשפו למנהרות ולכל מה שפורסם, הם דבקו בעמדתם — ברור שגם דברי יוסי כהן (שהשפעתם חלשה בהרבה מזו של מלחמה) לא היו מזיזים אותם". מסקנה: סנ אינו סיבה לאי-הפעולה ואינו מחזק את alt2; הוא ביטוי של הקונספציה ברמת שומר הסף (H1).
+- יובל: נתניהו אחראי — יכול היה לדרוש שיוצג לקבינט; השאלה מה הסיבה — אולי חשש מדליפה ומהסלמה שתמנע ממנו לשלוט במצב. "זו לא צורת מחשבה זרה למערכת — זה בדיוק קו המחשבה של רונן בר כשמידר את ראש הממשלה ושר הביטחון בלילה שלפני 7 באוקטובר". יובל תיקן אותי: החשש ממיסקלקולציה מופיע בדו"ח השב"כ עצמו; סיפורי העדכון של המזכיר הצבאי הופיעו רק אחרי שלוש שנים בתביעת הדיבה; המזכיר הצבאי עצמו אמר שעודכן ב-6:15 בערך. (לצטט מהנוסח המלא של הדו"ח כשנגיע.) 3:03 — השב"כ התריע לזרועות כולל המל"ל על הפעלת רשתות הטלפונים — השאלה איפה המידע נעצר (סנ). ההקבלה ליוסי כהן: אותו סף ("אין התרעה בפועל" / "הסבירות למערכה רחבה נמוכה").
+- דו"ח המבקר על צוק איתן: "הדומיננטיות הצבאית לא השאירה מקום להטיל ספק ברגיעה" → צ (H3); נתניהו 2/2014 "אנחנו עוסקים בצד המבצעי ולא באסטרטגי" → הא; חלופות המל"ל הוצגו רק אחרי תוכניות צה"ל, ההחלטה לשמור על הרגיעה → אמ+צ; גנץ מנתב כל קשר עם המל"ל דרך לשכתו, השרים לא מקבלים חומרי רקע בתירוץ סיווג → סנ+צ, "סינון מבני — חסימת המל"ל כמשקל נגד". תיעוד רשמי, משקל גבוה.
+- 7.7.2014: נתניהו "שיבוש המנהרות... וחזרה לרגיעה" → ימ+אמ. בנט "אירוע גלעד שליט פי מאה" → א, התממש ב-7 באוקטובר.
+- יעלון וגנץ: "לא נכון להגיע למצב שנפשיט אותם ממנהרות". יובל: "מסכים שזה אמ אבל זה כבר משהו הרבה יותר עמוק שמשובש בתפיסה". הצעתי קוד שי (שימור יכולת היריב). יובל: לא קוד חדש — לא יהיו הרבה מקרים כאלה; "מקרה קיצוני של ק3. למה רצה לשמור להם את המנהרות? כדי לא לפגוע בכוחם יותר מדי, מתוך חשש ממה שכבר הוזכר — אנרכיה ברצועה, או ארגונים קיצוניים יותר שיעלו" → אמ+ק3, "שימור היכולת הצבאית של חמאס כדי שיוכל לשלוט ולרסן" (נגזר מעמ' 314, 345).
+- יובל על פרק 22: "יש כאן הרבה בשר שנוגע בליבת התזה" — הזמין הצעות תיוג.
+## פרק 22 — "ערב צוק איתן: הקונספציה שהסתיימה הפעם בנס" (שורות 688–733) — ליבת התזה
+- המשפט החשוב בפרק (עמ' 357, ניסוח המחברים על בסיס דו"ח המבקר): "הסיבה לקיפאון המחשבתי לא הייתה היעדר מידע, אלא חוסר רצון עקרוני של מערכת הביטחון לחזור ולתמרן ברצועה. הנחת היסוד הזו קבעה את גבולות הגזרה של המסקנות המודיעיניות" — שולל alt2 במפורש וקובע כיוון סיבתי: אמ קודם למסקנה המודיעינית (חמ).
+- זי בצורתו הנקייה (354): שב"כ 2.5.2013 "בעבר סברנו... כיום המצב שונה בתכליתו" (למידה בגוף המודיעין); שבוע אחר כך גנץ בקבינט: "איום התקפי ולא מתקפתי... מאות אנשים מסודרים שבאים לפשוט ולתקוף" — תיאור מדויק של 7 באוקטובר שנפסל כלא אסטרטגי.
+- תרחיש 7 באוקטובר תואר בקבינט במרץ 2014 כמעט מילה במילה: ראש המל"ל "גדוד יכול לצאת באיזה קיבוץ"; יעלון "להחדיר כוח ליישוב שיבצע טבח"; בנט 30.6 "פיגוע אסטרטגי שרק ממתין למימוש"; נתניהו "כוח של עד גדוד... חוטף והורג". ראיה מכרעת נגד alt2.
+- הצימוד של התקופה: יכולת מזוהה (מנ) מול כוונה שנשללת (חמ) — "חמאס מרוסן ודבק ברגיעה" (ברון, 11/2013) — הקונספציה בצורתה הנקייה. האזהרה היחידה שהגיעה לקבינט מוסגרה כלכלית (גנץ: המצוקה תוביל להתפרצות) — ק4.
+- גנץ 22.6: "היורה — זה לא חמאס"; יעלון: "החמאס מרוסן, מרסן, חושש מהסלמה". המחברים: האיפוק היחסי פורש כהוכחה למצוקה בעוד חמאס ריסן כדי להשלים את ההכנות — מנגנון ההונאה.
+- סנ מבני: גנץ מנתב כל קשר עם המל"ל דרך לשכתו; השרים בלי חומרי רקע; בנט: חלופה לא רצויה מוצגת "באופן שברור שלא רצוי לקבלה"; חלופת מיטוט חמאס הוצגה רק אחרי תוכניות צה"ל (משימה 30). נתניהו כן הנחה את יוסי כהן להעלות את הנושא — האחריות שלו באי-אכיפת ההנחיה. המחברים (358, "?"): הסינון נבע ככל הנראה מחשש שמעורבות הקבינט תוביל להסלמה — המניע שיובל העלה.
+- יעלון: מעדיף "לבלום 2–3 פיגועים ממנהרות ובלבד שלא לאבד 67 חיילים" — חישוב שבו פיגועי מנהרות הם סיכון קביל. גנץ 5.8.2014 מודה שהתקיפות האוויריות האריכו את הטיפול במנהרות.
+- נתניהו בוועדה לביקורת המדינה 19.4.2017: תיאור מלא של תוכנית 7 באוקטובר (טילים, ים, מצנחי רחיפה, גדוד דרך מנהרות, חטיפה והרג ביישובים) ו"אנחנו לא שולטים בהחלטות של היריב" — הודאה שאי אפשר להישען על הערכת כוונה; לבחון אם הובילה לשינוי.
+- אין למידה אחרי המבצע: גנץ ויעלון ב-2017 — המבקר "מעצים את איום המנהרות מעבר לפרופורציה"; "לא הביאה לפגיעה באזרחים" כהוכחה; תגובת צה"ל: "שני הצדדים לא רצו" (חמ בדיעבד). תחקיר יוסי בכר: "הייתה הכרה של האיום, אך עוצמתו וממדיו לא נתפסו". סמוטריץ' השיב לאור הלר (2017) בתיאור מדויק של 7 באוקטובר.
+- עמ' 359: יורם כהן "לראות את כל המשמעויות לפני מבצע" — יובל: זה שמ, "ברור שהוא מדבר גם על משמעויות מדיניות" → אמ+שמ (תת-המקרה של שמ: שיקול מדיני בפי גורם ביטחוני).
+- הנחיה קבועה (יובל): בכל הצעת קוד — שם מלא וראשי התיבות בסוגריים.
+- כוכבי וגנץ ("בעזה לא רוצים ללכת עד הסוף"), יעלון ("לא רואה מוכנות למנהרות אחרות") ביום היציאה למבצע. הצעתי הע; יובל: "זו הונאה עצמית דה-פקטו אבל כשהם אומרים את זה הם לא מתכוונים להונות. הם שבויים עמוק עמוק בתוך קונספציה. האובססיה הזו להיות הפרשנים של החמאס ולפרש אותם כל הזמן כלא מעוניינים להילחם... למרות שכל האינדיקציות, כל ההיסטוריה, כל ההתנהלות, כל ההצהרות אומרים בדיוק לאן הם חותרים, ועדיין הצמרת הביטחונית מתעקשת לפרש אותם הפוך. אני רואה את זה כאירוע פסיכיאטרי".
+- המושג: יובל ביקש מונחים תודעתיים (ג'רוויס, כהנמן). אפשרויות: עקביות לא רציונלית (irrational consistency), הטמעה לאמונה קיימת (assimilation), הטיית אישוש (confirmation bias), סגירה קוגניטיבית מוקדמת (premature closure; קרוגלנסקי). יובל: 1, 2, 4 מתאימים יחד; "הטיית אישוש לא מתאימה כי היא נשענת על מידע — בחירה סלקטיבית. כאן אין להם שום מידע שמאשש את מה שהם טוענים. זו אפילו לא הטיית אישוש אלא שלב גרוע יותר". → קוד מסגרת על (עקביות לא רציונלית), ובהערה המנגנון: הטמעה / סגירה מוקדמת / שניהם. (מכאן גם הקיצור "הטמ" להטמעה, כי הט = הטעיה.) יובל: "אני לא אוסיף בספר, תוסיף אתה בטבלה" — תיוג לאחור של על בשורות חמ/הע.
+- תיוג לאחור על ב-20 שורות (עמ' 224, 259, 309, 313–314, 314, 317, 318, 342, 343–344, 346, 353, 354–355, 357, 358, 359, 361, 365). לא תויגו: ניסוח כתקווה (330) ומקרים עם מידע תומך בזמנו (כוח הריסון, 341) — הקריטריון "ללא מידע מאשש".
+## דיון מושגי: ג'רוויס, מונחים חדשים, ממטיקה
+- יובל: על סמך מה ג'רוויס קבע את המונח, הוא לא פסיכיאטר? ו"מאחר שאני מתיימר להציע תיאוריה שמסבירה סיטואציה חסרת תקדים שנמשכה שלושים שנה — האין לי זכות להמציא מינוחים חדשים?". תשובה: ג'רוויס (Perception and Misperception, 1976) — מושג ניתוחי ולא קליני, נשען על פסטינגר ועל מקרים היסטוריים; דפוס עיבוד מידע ולא מחלה. כן, יש זכות לטבוע מונח (ג'ניס, וולסטטר), בארבעה תנאים: (1) להראות שהמונחים הקיימים לא מכסים; (2) הגדרה אופרטיבית (הקודים); (3) עיגון בספרות — במה ממשיך ובמה חורג; (4) הדגמה לאורך זמן ותנאי הפרכה (מבחן השונות, Process Tracing). המלצה: להציג כהרחבה של ג'רוויס — עקביות לא רציונלית שהפכה ממאפיין של מקבל החלטות יחיד לתכונה מוסדית שנמשכת 30 שנה גם כשהאנשים מתחלפים; לתאם עם רטיג.
+- ג'רוויס פרק 4: עקביות רציונלית כברירת מחדל; לא רציונלית כשחורגת מהראיות — הטמעה, אי-הבחנה שמידע מתיישב גם עם הסבר אחר, belief system overkill, שינוי בצעדים קטנים. ההסתייגות המתודולוגית: קשה להבחין בדיעבד — לכן חובה להראות שבזמן אמת המידע היה ברור ולא עמום (הקריטריון שלנו).
+- רעיון של יובל (המרכזי): דוגמאות בהפרש של 30 שנה — ערפאת, שישה ימים אחרי הסכם קהיר, ביוהנסבורג משווה את אוסלו להסכם חודייביה; המידע הונגש לרבין ופרס והם בחרו ביודעין להתעלם; לא הפעם היחידה, והלימה מלאה בין הנאום, ההתבטאויות והמעשים. היום: איברהים סרסור מסביר שההסכמים של מנסור עבאס שקולים לחודייביה, והכתובת לתרמית שוב אותו מחנה; הלימה מלאה לעשרות הקלטות של עבאס בערבית. הטענה: "קידוד אידיאולוגי חדש, כמו אבולוציה ביולוגית אבל תרבותית-אידיאולוגית, שמשנה את ההכרה, את תפיסת המציאות, את המוכנות לשאת אינפורמציה שמערערת את תפיסת העולם. לא אדם אחד אלא קבוצה; לא אירוע אחד ולא דור אחד אלא רצף שעובר מדור לדור. זה אירוע אחר מהאירועים שג'רוויס חקר" (meme של דוקינס).
+- תגובתי: נכון שזו תופעה אחרת (מפרט לתרבות). ממטיקה — רק כדימוי, לא כמסגרת (נחשבת כישלון, כתב העת נסגר ב-2005). עוגנים חזקים: לקטוש — "גרעין קשה" ו"חגורת מגן" (הגרעין "הצד השני רוצה בהסדר" נשמר וההשערות המגינות מתחלפות: "סוררים", "מצוקה כלכלית", "חמאס מרסן"; ק2/ק3/ק4 כגלגולי חגורת המגן — מודל הנסיגה כמוטציות של צורה בלי שינוי ליבה); תרבות אסטרטגית (Snyder 1977; Johnston 1995); אבולוציה תרבותית (Boyd & Richerson 1985). הסתייגות: הנתונים מראים שהתפיסה חצתה מחנות (נתניהו, יעלון, גנץ; "בממשלות שמאל וימין") — להציג כתפיסה שנולדה במחנה אחד והתפשטה לכל הממסד; עבאס — להשאיר מחוץ לתזה או כמחקר המשך.
+- יובל על ההתפשטות לכל המחנות: "עלות האימוץ שלה הייתה הרבה יותר נוחה מעלות הדחייה. עלות האימוץ — להמשיך בשב ואל תעשה, כיסוח דשא, כיבוי שריפות ואי הסתבכות כאידיאולוגיה, עד שזה התפוצץ בשביעי באוקטובר. הדחייה הייתה מעלה את המאמץ על דרך רצופת משברים, כי לא היה פתרון אפקטיבי מלבד כיבוש עזה והשמדת המרחב שמפריד בינה לבין ישראל וניתוקה ממצרים כך שלא ניתן יהיה לחפור מנהרות. השמאל אימץ אותה באוסלו ומאז סירב להתנתק ממנה, גם אחרי השביעי באוקטובר. הימין — חלקים ממנו אימצו את השקט כי פשוט כך היה; אחרי השביעי באוקטובר נטשו".
+- עוגנים: הטיה מוטיבציונית "חמה" מול קוגניטיבית "קרה" (Lebow 1981; Jervis, Lebow & Stein 1985); "הימנעות הגנתית" (Janis & Mann 1977) — כשכל האפשרויות מסוכנות, דוחים הכרעה ומחזקים בדיעבד את מה שנבחר. הבחנה מתודולוגית: alt1 (ידעו ובחרו לדחות) / H1 (באמת האמינו) / ההסבר של יובל (האמונה נוצרה בגלל המחיר). מבחן: איך נאמרים הדברים בפורומים סגורים — יעלון "2–3 פיגועים ובלבד שלא 67 חיילים" = חישוב (alt1); גנץ וכוכבי "חמאס לא רוצה" = אמונה (H1). שניהם אצל אותם אנשים ובאותם חודשים — מה שתאוריית ההטיה המוטיבציונית צופה; ממצא שעשוי לחבר בין H1 ל-alt1.
+- יובל: לא להכניס את שאחרי 7 באוקטובר לתזה; ציין זאת כדי להפריד בין אימוץ מתועלתנות פוליטית לאימוץ מאמונה כמעט דתית. "לא נחליט עכשיו, אבל תזכור ותחשוב כל הזמן אם יש קייס למינוח חדש, כי בניגוד למחקרים אחרים אני בודק משהו שלא נבדק — היקף הקונספציה, כמות הארגונים שאחזו בה, והמעבר שלה בין דורות".
+- מבחן תועלתנות מול אמונה: אם תועלתני — ייחלש כשהמחיר עולה (חשיפת מנהרה) או בפורום סגור; אם אמונה — יחזיק. פרוטוקולי הקבינט יוני 2014 (358–361): נשמרה בחדר סגור, אחרי חשיפת מנהרות ומול הסכמת כל גופי המודיעין על איום אסטרטגי — תומך באמונה. הבסיס להיקף ולמעבר בין דורות: ספירת על וחמ לפי ארגון (צה"ל, שב"כ, אמ"ן, מל"ל, מדיני) ונקודת שבר.
+## פרק 23 — מבצע צוק איתן (שורות 734–775)
+- אלוף נמרוד שפר, ראש אג"ת (INSS, 30.9.2014): מטרת המבצע "להחזיר את השקט על בסיס חמאס כריבון ברצועת עזה" — הניסוח המפורש ביותר של ק3 בכל החומר.
+- הרשות עצמה סירבה לקבל את הרצועה (דקל; תחקיר תיבון 2/2015: אבו מאזן דחה יוזמה בין-לאומית) — ראיה ישירה נגד ק3 בגרסת הרש"פ.
+- גנץ: "עובדת התממשות האיום שינתה אצל כולם את ההתייחסות למנהרות" — רק אסון מעדכן, לא המידע שקדם לו (על/סק, single-loop).
+- 9 מנהרות הוצגו בקבינט מול 34 שהושמדו — פער מודיעיני אמיתי, אך ההחלטה לא נבעה ממנו; גנץ "המנהרות הן סיכון סביר", יעלון "בעיה לא פתורה שלא נפתור גם באירוע הזה". אופנועים לחטיפה במנהרה ליד קרני.
+- מצגת "מחיר כיבוש הרצועה" (מאות הרוגים, 10 מיליארד, "עוד נתגעגע לדרום לבנון"; "בין כיבוש עזה לייבוש חמאס — השרים בחרו נכון") — סינון הפוך: מידע מוצג כדי לסגור חלופה; הודלפה (לטענת האופוזיציה פגעה בהרתעה). שרים: "בצבא לא ששים אלי קרב... אישרנו 120%" (צ, H3).
+- אחרי המבצע: יעלון וצה"ל — חמאס יצא למלחמה בגלל המצוקה הכלכלית; המחברים: תפיסה כלכלית שהתעלמה מתוכנית המנהרות וזלזלה בה (על+זי — המלחמה עצמה פורשה מחדש להתאים להנחה).
+- עמידרור: טרור כ"הוריקן"/"איתן טבע"; "ללמוד לחיות עם המחלה" — הכלה כדוקטרינה (מקבילה לכיסוח הדשא); דחה גם החזרת הרשות.
+- נאום הכלניות של גנץ (10.8.2014) — תש. ליברמן: בחסות הפסקת האש חמאס "יוכל להתעצם ולנהל מערכה נוספת בעיתוי שנוח לו" — א, התממש.
+- INSS 2014 "שיקום תמורת פירוז" (דקל וברום), כולל תשלום משכורות עובדי ציבור בעזה — לפי המחברים התשתית הרעיונית לכסף הקטארי.
+- סמי תורג'מן (2015): "לא צריכים להיות מופתעים שאחת לכמה שנים יש סבב", "למרות שמבינים ששקט מנוצל לבניית כוח" → ה+אמ+הס; הודאה מפורשת שהשקט מנוצל לבניית כוח — לא על אלא קבלה מודעת של המחיר → alt1. באותו אדם גם "אין תחליף לחמאס כריבון" (ק3, מאי 2015) — הנחה (ק3) ובחירה מחושבת (alt1) יחד; מתאים לטענת ההטיה המוטיבציונית (האמונה מספקת את ההצדקה לחישוב).
+- יובל: "יש לא מעט אינפורמציה על התעצמות חמאס דרך הסיוע שהגיע מישראל... עצ לא מספיק. המון אספקה שמגיעה מישראל — התחלנו ממצור בתקופת אולמרט ועברנו לאספקה שוטפת של חומרי בניין שהולכים למינהור — זה סיפור בפני עצמו" → קוד אס (אספקה ישראלית) במקום הל: מה וכמה, שלב (מצור / הקלה / אספקה שוטפת / הבדלה), פיקוח מוצהר, לאן הגיע. חלוקה: אס = מה שישראל נתנה; ק4 = ההנחה המצדיקה; מי = הכסף; עצ = התוצאה. 23 שורות לאחור — רצף מעמ' 193 (המעברים פתוחים אחרי ההשתלטות) עד 343 (המנהרה מחומרי ההקלה).
+- קוד גד (פעילות על הגדר): התפרעויות, הפגנות, חציות, מטענים, בלוני תבערה, שחיקת הפרימטר; סוג והיקף, האם חמאס ארגן/הציג כ"אזרחי", תגובת צה"ל, האם נשחקה. סדרה רציפה 2012 → 2014 → צעדות השיבה 2018 → 7 באוקטובר; בזוג עם ומ כשהאכיפה נחלשת.
+- "פנינו לשקט, רגיעה וריסון כפי שהיה בכל התקופה שלאחר צוק איתן" → אמ+הס (+בי אם השקט כהוכחה); השקט ההוא הוא התקופה שבה נבנתה תוכנית 7 באוקטובר.
+## פרק 24 ואילך — קוד קט (קטאר) שיובל הוסיף, לעקוב אחרי קטאר כשחקנית מפתח
+## פרק 24 — "שיקום ללא פירוז" (שורות 776–826)
+- יעלון ב-INSS: "לא נכון היה להציב לצבא את היעד למוטט את חמאס"; תכלית המבצע = חזרה לסטטוס קוו — שקט וחמאס כריבון.
+- ראשית הכסף הקטארי למשכורות חמאס (10/2014, ביוזמת שווייץ ובתיאום עם האו"ם, ישראל, הרשות וחמאס) — במו"מ שבו השתתפו יורם כהן, עמוס גלעד, מולכו, שפר ופולי מרדכי. מערכת הביטחון תמכה בממשלת האחדות עם חמאס.
+- 1.7 מיליון טונות חומרי בנייה בשנה שאחרי צוק איתן; אלעמאדי: כ-90% מהמלט לשוק השחור, ובאותה נשימה "רצון אמיתי מצד ישראל" לשיקום. מנגנון הפיקוח של האו"ם הוגמש תחת לחץ חמאס (נע). אלף פועלים חופרים מסביב לשעון מחומרים שישראל הכניסה; סוחרים מורשים מכרו לחמאס ברזל וציוד → מערך ייצור אמל"ח מלא ברצועה.
+- עמוס גלעד 9/2014: "חמאס לא מתחמש ולא חופר מנהרות... אתה לא יכול לעשות שיקום כשאתה עוסק בטרור" (ק4 + על/סק + תש).
+- תורג'מן מאי 2015: "אין תחליף לחמאס כריבון... אנו מעוניינים בכתובת כי בלעדיה יש כאוס"; המחברים: שיתוף הפעולה עם הסיוע הקטארי — "נגזרת של תפיסה אסטרטגית". ארבע החלופות שלו (משימה 30).
+- 17 אלף בני נוער אומנו בחטיפת חיילים ויציאה ממנהרות; קורס קצינים בכיבוש מוצב; מוצבים ודרך ג'עברי לאורך הגדר; הנוח'בה במצעד (12/2014); הנייה: "חמאס יפתיע את העולם כולו" — והתגובה הישראלית: תלונה למצרים.
+- "חמאס מורתע, מרוסן ומרסן" (קצין בכיר 7/2015); יורם כהן בוועדת חוץ וביטחון: "חמאס נשחק כריבון" — באותה כתבה: גנב חומרי שיקום למנהרות. אלי בן מאיר (ר' חטיבת המחקר) ונתניהו באותו יום: שיקום = בסיס לשקט. פארס עטילה (מת"ק): "כשיש לתושב עזה ביטחון כלכלי הוא יעדיף לפרנס את ילדיו מאשר לחפור מנהרות" — ק4 בניסוח המפורש ביותר; המחברים: מי שהובילו את האשליה היו אנשי מתפ"ש. איזנקוט מאמץ את הגישה.
+- סמוטריץ' 2015: "חמאס הוא נכס והרש"פ היא נטל" (אמירה מתועדת בספר); וגם "שיקום תמורת פירוז".
+- פצ: "שקט בעזה, אש בירושלים" (2015).
+## פרק 25 (2016–2017) — שאלות ורעיונות
+- הקלות "יחזקו את תחושת שרידותו השלטונית של חמאס", "חמאס לא ימהר לשוש אלי קרב" → ק4+ק3+על(הט); ישראל לוקחת על עצמה לדאוג שחמאס ירגיש ששלטונו בטוח — שיא של ק3; היפוך של מטרת ההתנתקות (ניתוק האחריות לכלכלת עזה).
+- World Vision ו-TIKA כמסווה; חלבי ניצל אישור כניסה לישראל לסימון יעדים לפירי מנהרות → הו+מי+מנ+אס. יובל: להכניס תחת אס גם מתן היתרים (היתרי עבודה, כניסה/יציאה, עובדי סיוע, בכירים — למי, לאיזו מטרה הוצהר, מה נעשה בפועל).
+- יובל: "ב-2016 מתחילה גם הקונספציה סביב המכשול, ראוי לקוד בפני עצמו" → מכ (מכשול): מה נאמר (זמנים, עלות, יכולות), מה אמור לפתור, האם תחליף לפעולה התקפית, האם מוצג כסוגר את האיום (+בי, +פט). פרויקט אחד שהפך לקונספציה בפני עצמו, עד 7 באוקטובר.
+- רעיון של יובל — תהליך הלמידה בא לידי ביטוי בארבע דרכים: (1) הכחשת האיום (הע, על); (2) זלזול (זי); (3) השקעה בהתגוננות (פט, מכ, הק); (4) השקעה בפיתוח הרצועה (ק4, אס). המשותף: תגובות לאות שמשאירות את הליבה במקומה — single-loop learning. יחס הכוחות משתנה: 2013–2014 שולטות הכחשה וזלזול; אחרי צוק איתן, כשאי אפשר להכחיש, המשקל עובר להתגוננות (המכשול) ולפיתוח (השיקום) — מעבר מהכחשת האיום לניהול שלו בלי לגעת בהנחה. לבדוק בספירה לפי נקודות שבר.
+- יובל: "אלה ציוני דרך משמעותיים בדרך לשביעי באוקטובר. הקונספציה מקבלת ניסוחים, הגדרות והופכת לאסטרטגיה. יש כאן הלימה עם הרצון של נתניהו בתקופות שקט ארוכות, 'איים של יציבות'".
+- המעבר מפרקטיקה לדוקטרינה רשמית: איזנקוט INSS 1/2016 (לדבר על ניצחון/הכרעה "הפך להיות הרבה יותר מורכב") → אמ+הא, ויתור על הכרעה כחלק מהדוקטרינה; מסמך אסטרטגיית צה"ל 8/2015 ("תקופות רגיעה ביטחוניות ארוכות", "דחיית העימות הבא", "מערכה מוגבלת" להחזרת רגיעה והרתעה) → אמ+הס+חמ, "קונספציה כמסמך רשמי", מקור בעדיפות גבוהה; איזנקוט 6/2016 ("לפגוע ולהחליש... באופן שלא יביא להסלמה רחבה") → פג+אמ, כיסוח הדשא רשמי. הקו: יעלון 2012 → ענבר ושמיר 2013 → מסמך האסטרטגיה 2015 → "איי היציבות" של נתניהו (לתייג רק עם מקור מתועד).
+- יובל: ב-2016 התחילו להופיע תחזיות שחזו בקירוב את 7 באוקטובר → א, עם פירוט אילו מרכיבים תאמו (פשיטה על יישובים, חטיפה המונית, מוקדים מרובים, הפתעה); התגובה מתויגת בנפרד (הע/על, תב, סנ, המ). הראיה החזקה ביותר נגד alt2 — התרחיש מנוסח ומוכר שבע שנים מראש.
+## פרק 25 — "בונים מכשול" (אוג' 2015 – דצמ' 2017; שורות ~827–871)
+- סיבוני ו"ע"ג" (2015): לחמאס אין שאיפה לחדש לחימה; גם צוק איתן פורש בדיעבד כמלחמה שלא רצה (על). "חיזוק תחושת שרידותו השלטונית של חמאס" — המחברים: ישראל לקחה על עצמה לדאוג שחמאס ירגיש ששלטונו בטוח — שיא ק3 והיפוך מטרת ההתנתקות.
+- קבוצת רוטשילד (ממציאי "ההתנתקות טובה לביטחון") 12/2015: מודים שהאחריות לא הסתיימה ושאין היתכנות להחזרת הרש"פ — המסקנה: מו"מ עם חמאס ושילוב קטאר וטורקיה (single-loop).
+- נתניהו 6/2016, הסכם טורקיה: "לייצר מוקדים של יציבות" — המקור המתועד ל"איי היציבות".
+- 5 מיליון טונות חומרי בנייה בשנתיים; 250 מיליון דולר לבנקים; חלבי (World Vision) ומורתג'א (TIKA).
+- מכשול: הוחלט 6/2016, ~3 מיליארד ש"ח; הושלם התת-קרקעי 2/2021 והצליח לבלום מנהרות — אבל "מרגע השלמתו הניח צה"ל שאיום הפלישה הוסר"; תחקירי צה"ל: באותו זמן התחילה צמרת חמאס לגבש תוכנית לפלישה עילית — הסתגלות היריב לפתרון הישראלי.
+- שטייניץ בקבינט 3/2016: "אנחנו לא מתמקדים באפשרות של התפרצות על פני הקרקע לתוך שטחנו"; יעלון ואיזנקוט: "יש טנקים סביב העוטף... חומת ברזל" (א+יל) — פרוטוקול מזמן אמת שמתאר בדיוק את 7 באוקטובר ואת הנימוק לדחייה.
+- קבינט 9/2016 (דרך מסמך נתניהו למבקר 2025): נגל "הכרעת הזרוע הצבאית לא מחזיקה מים"; אג"ת "אין חלופה לשלטון חמאס, כיבוש = ממשל צבאי"; ארגמן "ללא מנהרות לחמאס אין יכולת אמיתית"; ראש אמ"ן "אירוע שבו חמאס רוצה לפתוח במלחמה ולא נראה אותו — לא סביר"; איזנקוט "עדיפות מוחצת, שלא נבהיל את עצמנו... הציפייה מאמ"ן ושב"כ לספק התרעה". נתניהו וליברמן חששו מהמונים בגדר — התממש ב-2018.
+- מסמך ליברמן הסודי (21.12.2016): חמאס מתכוון להעביר את העימות לשטח ישראל ולכבוש יישובים; יעד חמאס (דיונים בקטאר 9/2016) להשמיד את ישראל עד 2022; תקיפה מקדימה עד יולי 2017 — ובאותו זמן ליברמן בפומבי "אין לנו כוונה ליזום מהלך צבאי". לבדוק מה נעשה במסמך (הע/סנ).
+- מרכז מאיר עמית 9/2016: חדירה ליישובי הנגב המערבי לפיגועי הרג וחטיפה, יחד עם תקיפת מוצבים — תחזית מפורטת שבע שנים מראש.
+- "ארגונים סוררים" — לפי המחברים כינוי שנבחר כדי להימנע מעימות (ק3 כבחירה, alt1). גדר 2016–17: "הוצאת קיטור", "מצוקה נפשית וכלכלית"; "כוח הריסון" אסף מודיעין צמוד לגדר. משעל 12/2016: "חמאס לא עבר שינויים אסטרטגיים ותפיסתיים".
+- המחברים: השינוי בעמדת ליברמן קשור להתקדמות המכשול שיצרה את התפיסה שאיום הפלישה הוא נחלת העבר.
+- יובל ביקש: "תן לי את הממצאים בהקשר לתזה, תעשה לי את החיבור לתזה". ממצאי פרק 25 בחיבור לתזה:
+  1. אזהרת שטייניץ 3/2016 — הראיה החזקה ביותר נגד alt2; smoking gun ל-H1: המידע הוצג לדרג המחליט בפורום סגור ונפסל, והנימוק (יל — "חומת ברזל") הוא אותו חוסם הפרכה מעסקת שליט 2011 — המנגנון יציב לאורך זמן.
+  2. שלוש אזהרות בלתי תלויות ב-2016 (שטייניץ, מאיר עמית, מסמך ליברמן) — השאלה משתנה מ"האם היה מידע" ל"מה נעשה במידע". ליברמן: תאריך יעד יולי 2017, ואחריו "אין כוונה ליזום" — alt1 (ידע וקיבל מחיר) / H1 (נבלע בחזרה בקונספציה) / המחברים (המכשול שינה את הערכת האיום). משימת המשך: מה קרה למסמך בין 12/2016 ל-6/2017.
+  3. המכשול כמקרה מבחן של single-loop (ארגיריס ושון) — למידה אמיתית ברמת האמצעי (זוהה, 3 מיליארד, עבד), אבל ההנחה שמעליו לא נבדקה; כשנסגר האפיק התת-קרקעי הוסק שהאיום כולו הוסר, ובדיוק אז חמאס התחיל לתכנן פלישה עילית. השינוי באמצעי לא רק שלא תיקן את הקונספציה אלא חיזק אותה — ההצלחה הטכנולוגית הפכה לראיה שהקונספציה נכונה. מתחבר ל-H3: הפתרון ההגנתי לא רק החליף את ההכרעה אלא יצר את העיוורון לאיום הבא.
+  4. הקונספציה הופכת לדוקטרינה רשמית (2015–2016) — מעבר מתגובה אד הוק לנורמה מוסדית (מודל הנסיגה); כשהתפיסה כתובה במסמך אסטרטגיה היא כבר מסגרת שבתוכה כותבים הערכות — מסביר למה ראש אמ"ן אומר "לא סביר" בלי לנמק. המעבר ממיקור חוץ לרשות למיקור חוץ לחמאס כהחלטה מוצהרת.
+  5. חישוב מחיר ואמונה זה לצד זה (עמ' 405, 414, 419) + בחירה מכוונת בכינוי "סוררים" — הטיה מוטיבציונית; אם יחזור בעקביות: H1 ו-alt1 אינן מתחרות אלא שני צדדים של אותו מנגנון — טענה חזקה מזו שבהצעה.
+  6. למונח החדש: ב-2016 לבדה מחזיקים בקונספציה ראש השב"כ, ראש אמ"ן, הרמטכ"ל, מ"מ ראש המל"ל, אג"ת ושר הביטחון; החלפת ראשי המערכת (יעלון→ליברמן, כהן→ארגמן) לא שינתה; שר הביטחון שהגיע כמבקר נקלט בה — תכונה מוסדית ולא אישית.
+- יובל: מכון מחקר טוען שקטאר תומכת בחמאס ממדיניות חוץ אופורטוניסטית ומתעלם מההקשר הדתי ומההשתייכות של שתיהן לאחים המוסלמים. "ככלל, מאז אוסלו ועד היום, המערכות הפוליטית, הצבאית, התקשורתית והמשפטית מתעלמות לחלוטין מההקשרים הדתיים של הסכסוך. אני לא יכול לקטלג טענות שלא מופיעות". → ק1+קט, "השמטת ההקשר הדתי: האחים המוסלמים". פתרון מתודולוגי: "מבחן שתיקה" (argument from silence) — להשוות בין מספר הניסוחים הדתיים של חמאס עצמו ("לטהר את אל-אקצא", "ג'יהאד", "מהים ועד הנהר") לבין מספר הפעמים שהצד הישראלי מתייחס לממד הדתי כגורם מסביר; הפער הוא הממצא. כלל: ק1 רק כשמוצג הסבר אחר (כלכלי, אופורטוניסטי, שלטוני, אישי) במקום שבו להקשר הדתי רלוונטיות ישירה.
+- יובל: "יש לא מעט התנסחויות דתיות של חמאס במה שהעליתי". ספירה: מתוך 43 שורות הכ/מת, לפחות 13 בניסוח דתי מפורש ("דגל הג'יהאד", "מהים ועד הנהר", "פלסטין הערבית והאסלאמית", "לטהר את אל-אקצא מטומאתו", ועידת "שלב השחרור המוחלט" עם האחים המוסלמים); ק1 רק 3 פעמים. יובל: "תעשה את זה בינתיים על כל מה שעשינו עד כעת" → ק1 לאחור ב-22 שורות (סה"כ 25), ארבעה סוגי הסבר לא-דתי: מצוקה כלכלית (7; הבולט — 379, המלחמה עצמה מוסברת במצוקה); שלטון/ריבונות/משילות (7); אינטרס ועלות-תועלת (5); פרשנות מחדש של מושגים דתיים (3: "דעווה" כרווחה, "ג'יהאד" כ"סיסמאות ריקות", חמאס "מתון" מול סלפים) — הקבוצה החשובה: לא רק השמטה אלא תרגום פעיל של המונח הדתי למונחים חילוניים.
+- יובל: "אין הבדל מהותי בין נאום חודייביה של ערפאת לדברי חמאס. הנאום של ערפאת היה בעל מאפיינים איסלמיים מאוד והעובדה שהוא נשא אותו לא מורידה ממשקלו. זה נאום שהיה יכול לשאת גם יחיא סינוואר" → הרחבת כלל ק1 גם לערפאת ואש"ף.
+- הגדרת ק1 עודכנה: חלה גם על אש"ף/פת"ח/הרשות; נאום חודייביה שקול להצהרות חמאס. בתקופת הרשות (עמ' 35–256) אין שורה שעומדת בכלל — הצד הישראלי כמעט לא מסביר בכלל את מניעי ערפאת/אבו מאזן, רק כמי שאמור לאכוף (ק3). ממצא: בתקופת אוסלו ההשמטה מוחלטת — השאלה מה מניע את ערפאת לא עולה; רק אחרי עליית חמאס מופיעים הסברים, וגם אז כלכליים ושלטוניים.
+- יובל: אחרי תיק עזה — "מלכודת אוסלו" (הספר שלו) לקטעים הרלוונטיים; ישלים את תקופת אוסלו (למשל תגובת רבין ופרס לנאום יוהנסבורג). הערה מתודולוגית: לקודד מהמקורות הראשוניים שבספר (נאומים, פרוטוקולים, ציטוטים עם ה"ש), ופרשנות המחבר לסמן "ניסוח המחבר" ולא כראיה — כדי שלא ייטען שהתזה מאששת את עצמה.
+## פרק 26 — עידן סינוואר (פבר' 2017 – מרץ 2018; שורות ~872–907)
+- ק1 במבחן ההפוך (428): מרדכי (מתפ"ש) מצביע במפורש על הממד הדתי ("הקוראן חוקתנו") כפניו האמיתיות של חמאס — ובאותה שנה חותם על "תוכנית מרשל" לעזה ("עזה האחרת", INSS 10/2017, עם מילשטיין ואמיתי). ההכרה בממד הדתי קיימת ברטוריקה ונעלמת במדיניות — הבעיה אינה שהמידע לא ידוע אלא שאינו משמש גורם מסביר.
+- ק4 וק3 קורסים יחד (435): סינוואר מוותר מרצון על השלטון האזרחי כדי להתמקד בזרוע הצבאית; שמרית מאיר: "במה נאיים עליהם עכשיו, כשהם מוכנים לוותר מיוזמתם על השלטון?" — ההנחה שחמאס רוצה לשלוט מופרכת, ובמדיניות לא השתנה דבר.
+- מעבר הפרשנות מהאקדמיה למדיניות (435–438): רונית מרזן (חיפה, ון ליר) משווה את סינוואר ל"צעדים האמיצים של ערפאת באוסלו", "חמאס אינו מעוניין במלחמה"; אודי דקל (ראש INSS) נשען עליה בנייר מדיניות — אותה פרשנות עוברת מערפאת לסינוואר ומהאקדמיה למכון המייעץ — בדיוק ההעברה בין דורות וגופים.
+- סינוואר 10/2017: "זמן הדיון בהכרה בישראל חלף — היום אנו דנים בשאלה מתי ישראל תימחה" (הכ). אל-חיה: "או שנשחרר באמצעותו את פלסטין או שנמות עמו".
+- הרצי הלוי (ראש אמ"ן, לימים הרמטכ"ל ב-7.10): "היעד הוא להשאיר את חמאס מורתע... לשפר את המצב הכלכלי"; "סבירות נמוכה להתלקחות". איזנקוט 2017: "המציאות הביטחונית ברצועה הטובה ביותר מאז 1967"; מכיר ב"פרדוקס" שאנחנו מממנים חשמל והם מפנים משאבים למנהרות — בלי שינוי מדיניות.
+- INSS 2018 (דקל וקורץ): מעלים במפורש שהשיקום עלול לחזק את התוקפנות, ובוחרים בהנחה המרסנת בלי לנמק (על). גוז'נסקי: קטאר "אופורטוניסטית ולא מתוך אידאולוגיה" (ק1 — השמטת האחים המוסלמים); "בהיעדר אלטרנטיבה לשלטון חמאס... לדחות את העימות באמצעות סיוע". ליברמן שהתנגד כח"כ המשיך את אותה מדיניות כשר.
+- אמנת חמאס 2017 — זב/מת; ישראל זיהתה כ"מצג שווא". הקבינט 10/2017 נגד ממשלת אחדות — החשש מהשתלטות חמאס על יו"ש (פצ כאינטרס מוצהר).
+- רעיון של יובל (מהפרק הבא): סינוואר עושה בעצמו שימוש בקונספציה הישראלית — "הוא מבין אותה ומפעיל אותה כדי להפעיל את ישראל. בעיני זה די מדהים" → ק4+מת, "ניצול הקונספציה בידי היריב": ההנחה הישראלית אינה רק טעות פרשנית אלא נקודת תורפה שאפשר לנצל — הבסיס להונאת 7 באוקטובר.
+- יובל ביקש לבדוק מקרים נוספים — נמצאו עשרה, לפי עמוד התווך שנוצל: ק4 (מצוקה כמנוף): 220 "תיאטרון מתוזמר" של משבר הומניטרי, ישראל התקפלה תוך 5 ימים; 339 קמפיין "אסון הומניטרי" → 350 משאיות בשבוע; 340; 426 "עזה חבית חומר נפץ". ק3 (חמאס כריבון מרסן): 341 "כוח הריסון"; 345 א-זהאר "בלעדינו אנרכיה" (=הנימוק הישראלי, 314); 420 כוח הריסון אסף מודיעין ליד הגדר. חמ ("לא מעוניין במלחמה"): 340; 342/359 ריסון הירי כדי להשלים את המנהרות; 408–409. ק1 (התמתנות): אמנת 2017 שנקלטה כ"הזדמנות". הדפוס: חמאס מנצל את כל ארבעת עמודי התווך. (החלטה פתוחה: להוסיף הערה "ניצול הקונספציה בידי היריב" בעשר השורות.)
+- רעיון של יובל: הלחץ משמאל על ממשלת נתניהו ששם את ישראל כאחראית למצב ההומניטרי והכלכלי ברצועה — "חלק מההוכחה המסתמנת, מבלי להוריד מאחריותו של נתניהו, שהשמאל לא רק שלא הציע אלטרנטיבה אלא דרש לשקוע יותר בתוך הקונספציה — מעורבות יתר במצבה הכלכלי של עזה" → פש+ק4, "דרישה להעמקת הקונספציה". הערה מתודולוגית שיובל קיבל: לתייג באותם קודים גם את התמיכה בק4 מימין (ליברמן, נתניהו "מוקדים של יציבות") כדי שההשוואה תצא מהנתונים; הנקודה החזקה — לא שהשמאל החזיק בה, אלא שדחף אותה הלאה גם כשהממשלה ניסתה לצמצם.
+- צעדות השיבה (2018): גד+ומ+ה — הספר: המטרה "להרגיל את חיילי צה"ל שעזתים מתקרבים לגדר" (מוצהרת כבר מההתחלה, בניגוד להערכה הקודמת של יובל שההרגלה הייתה תוצר לוואי); "מסמוס הוראות הפתיחה באש", בקשות ירי נדחות — הנקודה שבה האכיפה נחלשת (ומ: לא הוחזר). קשר ל-7.10: התצפיתניות והכוחות התרגלו לראות התקרבות ולא להגיב.
+- בלוני ועפיפוני תבערה → גד+עצ (אופן פעולה: נשק זול שעוקף כיפת ברזל ומכשול).
+## פרק 27 — "למנוע קריסה הומניטרית", ראשית צעדות השיבה (נוב' 2017 – מאי 2018; שורות 909–942)
+- המחברים: "אסטרטגיית סינוואר — הפיכת הדאגה להישרדות שלטון חמאס לבעיה ישראלית — נחלה הצלחה כבירה"; חמאס בנה תוכנית של הסלמה כדי לחלץ הקלות, "ניזונה מהקולות בישראל שתמכו בשיקום" (ניצול הקונספציה בידי היריב).
+- איזנקוט בממשלה 4.2.2018: "רצועת עזה על סף אסון הומניטרי... ישראל תיאלץ להזרים סיוע על חשבונה"; עפר שלח (יש עתיד): נתניהו "נמנע ממעשה ממשי" — בח+פש+ק4 (דרישה להעמקה); קטאר זיהתה הזדמנות (9 מיליון דולר); אלעמאדי: "בלי עזרת ישראל שום דבר לא יקרה". INSS (גוז'נסקי ומיכאל): קשר קטאר–חמאס "פרגמטיזם ולא זהות אידאולוגית" — ק1 מוחל גם על הפטרונית.
+- תרחיש 7 באוקטובר בגלוי ב-2018: אל-מדהון (2/2018) — מאות אלפים יחצו את הגדר; צה"ל נערך לחדירה המונית עד שדרות; "שחיקת הפרימטר" כמטרה מוצהרת להרגיל את החיילים.
+- ומ בשלושה שלבים שלא בוטלו: מדיניות ההכלה בשטח ("צלפים לקרסול", "הוכיחה את עצמה"); עמדת המדינה בבג"ץ 3003/18 (מודה שזה עימות מזוין שחמאס מארגן ובוחרת מרצונה באכיפת חוק; "אין מחלוקת" שאין לירות בלא-חמוש בפרימטר — שחיקת "שטח ההשמדה"); קיבוע משפטי (מלצר השמיט את "סכנה שאינה מיידית"; צה"ל אימץ במסמכי ההסברה). לאמת מול פסק הדין.
+- יורם כהן 17.5.2018 (יומיים אחרי ניסיון פריצה המוני וחוליית פיגוע): חמאס רוצה "לצאת מהמצור, לפתח כלכלה, להיות עם כאחד העמים" (על+ק1+ק4); סינוואר 4 ימים אחר כך מודה שחמאס מכוון את הצעדות. באותו יום שסינוואר "עזה לא תרעב ולא תוותר... נסיר את כל הגבולות ונגיע עד אל-אקצא" — כותרת: "צה"ל: חמאס הורתע".
+- חמאס משחק כפול: מתכנן את שיא הצעדות וגם מציע הודנה תמורת הקלות ותשתיות.
+- סינוואר 21.5.2018: ההתנגדות החמושה "לעת עתה איננה האופציה המועדפת" — נדחית ולא נזנחת (ההבדל בין הסדרה לשינוי במהות הסכסוך). נתניהו נפגש בחשאי עם א-סיסי על הסדרה יום אחרי הריאיון.
+## הפיצול חמאס–רש"פ (רעיון של יובל)
+- יובל: "על פי הטענה הפופולרית בישראל אחרי 7 באוקטובר, הפיצול באחריות ישראל כי שירת אותה. בפועל הפיצול קשור לחלוטין למאבק בין שתי התנועות בחברה הפלסטינית. ההשפעה של ישראל נראית כמעט אפס. אם שירת את ישראל או לא — לא בטוח ולא משנה את חוסר השפעתה". הסכמתי: כל ניסיונות הפיוס נפלו על סוגיות פנימיות (הזרוע הצבאית, בחירות, סנקציות); לחצו מצרים וארה"ב, לא ישראל. הסתייגות שמבקר יעלה: ישראל נטרלה לפחות פעמיים את לחץ הרשות על חמאס (צמצום ולא ניתוק החשמל, פרק 26; הכסף הקטארי שלא דרך הרשות, פרק 27). ניסוח: ישראל לא השפיעה על מקור הפיצול והמשכו; מה שאפשר לייחס לה — שלא פעלה להכריע אותו ולא ניצלה את לחץ הרשות כמנוף.
+- יובל: "זה רק מחזק — מדינת ישראל אפילו לא ניסתה לנצל את הפיצול ולהגביר אותו באמצעות לחץ על עזה, מאחר שהייתה שקועה ב-ק4". ממצא מנוסח: ישראל לא יצרה את הפיצול ולא ניצלה אותו, משום שק4 ואמ חסמו את האפשרות להגביר את הלחץ (קבינט החשמל: איזנקוט, הלוי ומרדכי — "עלול לזרז הסלמה").
+## גישת הבידול
+- יובל: גישת הבידול — "גישה פרגמטית במובן שהיא מבינה שאין פיוס בין חמאס לרש"פ, ולכן כדי לקדם את האינטרסים הביטחוניים אין ברירה אלא לעבוד מולם". תגובתי: שני רכיבים — (1) האבחנה שאין פיוס: פרגמטית ונכונה לפי הנתונים; (2) המסקנה "אין ברירה אלא לעבוד מולם": נשענת על הנחות שהאבחנה לא מספקת — שהחלופה לרש"פ היא חמאס ולא הכרעתו (אמ), שחמאס ריבון רציונלי שאפשר לקנות ברווחה (ק3, ק4), שהמניע שלטוני-כלכלי ולא דתי (ק1). המבחן בין פרגמטיקה לקונספציה: עדכון — מדיניות פרגמטית משתנה כשהיריב פועל נגדה; בנתונים — לא השתנתה אחרי צוק איתן, אזהרות 2016 וצעדות השיבה, ואף העמיקה (יורם כהן 452 = על). ניסוח שיובל אימץ: "האבחנה של גישת הבידול הייתה נכונה, אבל המסקנה שנגזרה ממנה נשענה על עמודי התווך של הקונספציה, ולא עודכנה גם כשהמציאות סתרה אותה". (לבדוק בפרק 28 אם יש מקום שבו הגישה כן עודכנה — מה שיכול להפריך את הניסוח.)
+- יובל: "אחת הראיות — תפיסת הבידול נתמכה על ידי השמאל (תקשורת, גופי חשיבה) ומשם עברה להיתמך גם על ידי הימין (לפחות בחלקו)". מתחבר לרעיון ההתפשטות כמם. כדי שיעמוד כראיה: כרונולוגיה (מתי בשמאל, מתי בימין) ומנגנון (אימוץ משכנוע או מתועלת — ההבחנה תועלתני/אמונה). החלטה: לתייג תמיכה מימין באותם קודים, ובהערה מחנה ותאריך.
+- סמוטריץ' (2018) תוקף את ההסדרה, את ההקלות ("פתרונות קוסמטיים") ואת "חמאס מורתע" ("מי שיש לו חסינות לא יכול להיות מורתע"), עם חלופה מפורשת (כיבוש ועידוד הגירה) → הס+ק4+חמ, "ביקורת מימין על הקונספציה; עם חלופה" (לא בח, לא א — "פצצת זמן" כללית). הימין לא היה אחיד — נתניהו שיווק את ההסדרה כאינטרס ימני וסמוטריץ' דחה אותה; המעבר של תפיסת הבידול לימין היה חלקי.
+## פרק 28 — "הכלה ויציבות, לא מלחמה", המגעים להסדרה (מאי–אוג' 2018; שורות 945–998)
+- דחייה מכוונת של העימות כהוראה מפורשת בשלוש רמות: הדרג המדיני — הקבינט הורה לשמור על השקט עד השלמת המכשול (465); פיקוד הדרום — זמיר "להרחיק את המלחמה... עד להשלמת המכשול" (459); אמ"ן — מאמר מרכז דדו 2019 (אל"מ ד' ודב דל, "בין הקטבים") "לקנות זמן ולדחות את העימות" (462–463; שם מופיע במפורש "מדיניות הבידול"). מחזק את alt1 — אבל רק בתוך הקונספציה: הדחייה מניחה שאפשר לדחות (חמאס מורתע, הזמן לטובת ישראל).
+- גישת הבידול בניסוח המקורי (ynet 17.8.2018): "יצא מנקודת הנחה שאבו מאזן לא ישתף פעולה, ולכן אין ברירה אלא למסד ציר עוקף באמצעות כסף קטארי" — אבחנה נכונה ומסקנה שנשענת על ק3/ק4. נקודת המעבר לפי המחברים: מאמר תורג'מן במכון וושינגטון (6/2018) — הפיצול נתפס כ"יתרון אסטרטגי" ולא כמצב זמני; תורג'מן: "איש טרם המליץ על כיבוש עזה" בשבע שנים ושלושה מבצעים; החלופה המועדפת — פיתוח כלכלי ושימור המצב.
+- המעבר בין המחנות עם תאריכים: עדי מינץ (מועצת יש"ע) מאי 2018 "אסור להחזיר את הרשות לעזה"; ישראל כ"ץ (ליכוד) אוגוסט 2018 מגן בפומבי על "עיקרון הבידול"; נווה דרומי אוגוסט 2018 "הפעם כדאי להקשיב לשמאל — עדיף חמאס" (הודאה שהרעיון בא מהשמאל). מנגד בנט, שקד וסמוטריץ' התנגדו — המעבר לימין חלקי. גם החלופה הצבאית של בנט כוונה ל"רגיעה מתוך עוצמה" ולא להפלת חמאס.
+- עקביות מוסדית: כ"ץ — "לא הונחה שום הצעה למוטט את חמאס בשלוש השנים האחרונות". ארגמן (שב"כ) התנגד להסדרה הקטנה וחזה שהכסף הקטארי יגיע לטרור (א), אך החלופה שלו — הסדרה גדולה עם הרשות — לא הייתה אפשרית (בח).
+- בן דוד (מעריב 5/2018): הצעדות כ"איתות" להסדר (על). בן ישי: הקבינט שקל במפורש את סיכון חטיפת החיילים; "החיסרון העיקרי — אין פירוז ואין עצירת התעצמות" — ההכרה לא שינתה את ההמלצה. ידלין: הסדרה רחבה אינה אפשרית (חמאס לא יוותר על הזרוע הצבאית, הרשות מסרבת) — הרכיב הפרגמטי.
+- ליברמן: פגישה חשאית עם אלעמאדי בלרנקה (22.6.2018) מול הכחשה פומבית "אין שום הסכם עם חמאס"; "עד שלא ייפסק... זה מה שיישאר" ופתיחה מחדש (נע). הכסף הקטארי לחשמל ולמשכורות פקידי חמאס — "ציר עוקף" אחרי מבוי סתום עם אבו מאזן, בדחיפת ארה"ב ומלדנוב.
+- גרשון הכהן (2019): הימנעות מהכרעת חמאס מנעה מדינה פלסטינית מאוחדת — טענה בדיעבד בלי מסמך מזמן אמת (פצ+בד). המחברים: אחרי 7.10 טענו בשמאל שזו הייתה גישת הימין.
+- סימונים "אל" (458, 459, 466, 471, 475) ו"נמ" (473, 476) — לא פוענחו; מההמשך בשיחה: "אל" = אמ (הוכנס לרשימת כללי הפענוח: אמ נקרא כאל/נמ).
+## פרק 29 — מזוודות הדולרים מקטאר (אוג'–דצמ' 2018; שורות 999–1045) — יובל ביקש לזכור את נושא המימון בדיוק (הנתונים המלאים בקובץ qatar-funding.csv)
+- הקונספציה חצתה מחנות בזמן אמת: נתניהו ("שאלה של אלטרנטיבות... חזיתות שונות"), עמוס הראל ב'הארץ' ("גם ממשלת יש עתיד או המחנה הציוני הייתה נוהגת כך; האלטרנטיבה כנראה מלחמה"), יואב לימור ב'ישראל היום' ("שיתחייב להגיע להלוויות"); לפי ליברמן גם בנט תמך בכסף, בדלק ו-5,000 פועלים. בכירי מערכת הביטחון המליצו שוב ושוב להמשיך; נמשך גם אחרי החלפת הממשלה ב-2021.
+- המימון מחזק את ממצא הפיצול: הכסף הקטארי היה "ציר עוקף" לסנקציות אבו מאזן; שטייניץ: "שאבו מאזן לא יתמרן אותנו למלחמה" — ישראל נטרלה את המנוף.
+- ליברמן בהתפטרותו: "צפון, דרום, מזרח ומערב — הכול תירוצים"; "כל מי שאומר שיש בקרה או פיקוח פשוט לא מדייק" — מול לשכתו ב-2016 "בדיקה קפדנית וידאה". המחברים: מנהרות חיזבאללה כ"שכפ"ץ פוליטי" להסדרה. רלוונטי לשאלה אם דחיית העימות הייתה מכוונת או רציונליזציה.
+- ריאיון ההונאה של סינוואר (ידיעות 4.10.2018, "למי יש רצון להתעמת עם ארבע רוגטקות מול מעצמה גרעינית?") — חמש שנים בדיוק לפני 7.10 — נקלט בשמאל ובימין: שלמה גזית (מתאם הפעולות הראשון) "להתעלם מהסיכון"; מיכאל קליינר (ימין) "הזכות לחיים חשובה בעיניו יותר".
+- המחברים: הכסף לא מימן את הרקטות (הזרוע הצבאית מאיראן, 100–300 מיליון דולר בשנה, "לא נפגעה מהמצב הכלכלי"); הנזק — ביסוס הקונספציה. תקדים 8/2016: 20 מיליון דולר דרך גשר אלנבי; הסינון לא מנע זליגה (הכסף שנחסך הוסט למגזר הביטחוני — חליפיות). המענק מ-11/2018: 15→25 מיליון דולר בחודש; משכורות = 10–20% מתקציב הממשל.
+- אוקטובר 2018: חדירת כ-20 מחבלים דרך פרצה בגדר; "יחידת ההטרדה הלילית" שחקה את הפרימטר. "אפס סובלנות" (קבינט 10/2018) ננטש תוך שבועות (נע). איזנקוט 1/2019: "הפסקת אש עד סוף 2019 — עד אז נוכל להשלים את המכשול; לא מאמין שאפשר לעשות משהו אחר בעזה"; הרמטכ"ל הראשון בעשור בלי מבצע בעזה; "כשאתה נלחם שנים באויב חלש זה מחליש אותך" (זי).
+- קטאר: "הדרג הביטחוני והמדיני, שלא העמיק בהבנת אסטרטגיית האחים המוסלמים, רצה להאמין בסיפור הנורמליזציה יותר ממה שהקטארים ניסו לשכנע" (על+ק1, הטיה מונעת).
+## פרק 30 — מסמך INSS על החלופות (דקל ושוסטרמן, ינואר 2019)
+- ניתוח שלי (יובל ביקש לשפוט ראשון): (1) החוקרים ידעו שחמאס יתעצם (הסדרה "תאפשר לחמאס לשמר ולהעצים את כוחו"; גם אחרי מבצע "לא יימצא פתרון למניעת התעצמותו") ובכל זאת המליצו על הפסקת אש ארוכה — ראיה נגד alt2; אפשר להבין רק בהנחת חמ שלא נבחנה; "שלטון החמאס הוא הרע במיעוטו" נשען על הקונספציה ולא על הנתונים. (2) מה שלא הופיע בתפריט: "כיבוש הרצועה כדי להישאר בה לא הוצג אפילו כחלופה"; כוונות חמאס לא נכנסו לשום חלופה — הגרעין הקשה של לקטוש: הקונספציה קבעה מראש אילו חלופות עולות לדיון (גם מבחן השתיקה ל-ק1). (3) שינוי העמדה (נובמבר 2018 — סיוע דרך הרשות; ינואר 2019 — חמאס "הרע במיעוטו") הוא single-loop; הנימוקים נגד החלופה החמישית חוזרים כמעט מילה במילה על "עזה האחרת" 2017 ותורג'מן 2018 — עקביות מוסדית בין כותבים. לבדוק במסמך המלא אם תרחיש התקפה יזומה של חמאס נדון.
+- יובל: "בכל השיח הישראלי — תקשורתי, מכוני מחקר, ממשלה וצבא — אין שום עיסוק במה שהחמאס מתכנן ורוצה, בהצהרות הכוונות שלו, בניסיון להבין מה קורה אם נכשלים בתחזיות והחמאס פולש כפי שהצהיר אינספור פעמים. החמאס הוא סוג של סטטיסט במערך השיקולים הישראלי... נתפס כמו מזג אוויר או אסון טבע ולא כקבוצה של בני אדם ריבוניים שצריך להתייחס לאזהרותיהם ברצינות — וזה קו שממשיך ישירות מאוסלו (נאום חודייביה ביוהנסבורג שישה ימים אחרי הסכם קהיר)". (לא רוצה לקרוא לזה "גזענות של ציפיות נמוכות".) תגובתי: ישראל כן ייחסה לחמאס שיקול דעת — אבל רק בקטגוריות שלה (הרתעה, רווחה, שלטון): mirror imaging (Heuer, Jervis); Ken Booth, Strategy and Ethnocentrism (1979). המבחן: בכל פעם שחמאס מצהיר על כוונה, הפרשנות הישראלית הבאה מתרגמת אותה למניע כלכלי/שלטוני (יורם כהן 452, בן דוד 460). הייחוד: ההשלכה נמשכה עשרות שנים ומשותפת לארגונים רבים.
+- יובל — "קונספציית האם": חזרת הרשות לעזה כפתרון הנחשק והאולטימטיבי, "מבלי להתייחס לכך שזה כבר נוסה ונכשל כישלון מוחץ": הרשות הפעילה טרור באמצעות חמאס כקבלן משנה ובעצמה באינתיפאדה השנייה, הייתה מעורבת בהברחות (קארין A), והובסה מול חמאס בבחירות ובאופן צבאי. ניסוח לפי לקטוש: הגרעין הקשה הוא ק3 (גורם פלסטיני יכול לספק לישראל ביטחון); כשהתברר שהרשות לא תחזור, רק "קבלן המשנה" הוחלף; גישת הבידול היא החגורה המגינה. "קונספציית האם" חוזרת בכל הצעת "הסדרה גדולה" (ארגמן 470, INSS 11/2018) ומשמשת אידיאל שההסדרה עם חמאס נמדדת מולו.
+- יובל: מתכנן דוקטורט בבר-אילן וספר; התזה 80–90 עמ' (~25,000 מילים); רוצה לנסח רעיון מקורי — לפי ידיעתו אין מחקר על היקף כזה של קונספציה ודבקות כמעט דתית לאורך עשרות שנים ובארגונים שונים. תשובתי: להיזהר בטענת "אין מחקר" — תחומים שכנים: פיטר הול (פרדיגמות מדיניות, שלוש דרגות שינוי, למידה חברתית; מחקרי המשך — המשבר הפיננסי כשינוי מדרגה שלישית שלא קרה); הקונספציה של 1973 (בר-יוסף, לניר); קהילות אפיסטמיות (האס); תרבות אסטרטגית ובות'; סובלמן (העברית, 2026) — לפי מסמכי חמאס שנתפסו, חמאס האמין שקבע "כללי משחק" שהגבילו את ישראל. החידוש האפשרי — השילוב של חמישה: פרדיגמה ביטחונית כלפי יריב; שלושה עשורים; מעבר בין ארגונים ודורות למרות החלפת אנשים; הישרדות הגרעין דרך החלפת "קבלן המשנה"; הבחנה בין אימוץ תועלתני לאמונה. המלצה: בתזה של המוסמך לא לתת שם; להגדיר בקריטריונים מדידים (מספר ארגונים, פעמים ששרדה החלפת אנשים, אנומליות שלא הובילו לשינוי מדרגה שלישית); בפרק המסקנות — כיוון למחקר המשך ובסיס להצעת הדוקטורט; את השם לקבוע אחרי סקירת ספרות שיטתית.
+- יובל: הקריאה לחזרת הרשות לעזה מתחילה להופיע יותר ויותר ("אולי בגלל תחושת העמידה מול שוקת שבורה") → קוד חר (חזרת הרשות), תמיד עם ק3: מי קורא ובאיזה הקשר (תגובה לכישלון ההסדרה?), והאם מתייחס לניסיון שנכשל (אוסלו, 2006–2007). תיוג לאחור ב-8 שורות (264, 383×2, 389, 466, 469, 470, 479); רק ב-264 יש התייחסות חלקית לכך שלרשות אין כלים; בכל השאר — אין התייחסות לכישלון הקודם (ראיה לטענת "קונספציית האם").
+- הצעת המחקר אינה חלק מהתזה, אבל תכניה בסיס למבוא, לתיאוריה ולשיטה; שאלת המחקר מופיעה בניסוח שאושר; שינוי — לתאם עם רטיג. הטענה שהבידול שימר את הגרעין של אוסלו ו"החליף את קבלן המשנה" כתובה כבר במבוא ההצעה ("חמאס הוגדר מחדש כ'כתובת שלטונית'") — הנתונים מאששים.
+- סמוטריץ' ופייגלין קוראים לכיבוש מלא → קוד כב (קריאה לכיבוש הרצועה), תמונת ראי של נכ: מי ומאיזה מחנה, מטרה (הפלת חמאס / שליטה קבועה / התיישבות / עידוד הגירה), תוכנית מעשית או הצהרה; +א אם יש תחזית.
+## פרק 30 — "חלופות אסטרטגיות", הסדרה בשלבים (נוב' 2018 – יולי 2019; שורות 1046–1088)
+- תפיסת הבידול ו"קונספציית האם" בכל מכוני החשיבה: INSS (דקל ושוסטרמן; קובי מיכאל "להשלים עם ישות מדינתית עוינת"; מילשטיין), JISS (לרמן — לבסס את תפקיד מצרים, "שוחק את מיתוס ההתנגדות"), "מפקדים למען ביטחון ישראל" (רשף, 11/2018: חזרת הרשות בהדרגה, "ביות החמאס", "חינוך מחדש של 1,200 צעירי חמאס בפרשנות מתונה לאסלאם", "מיצוי הפוטנציאל הגלום במנהיגותו של סינוואר", פריסת תנאי הקוורטט; ואם הרשות לא תשתף — הידברות עם חמאס: הגרעין נשמר ורק "קבלן המשנה" מתחלף; המסמך "נעלם מהמרחב הדיגיטלי" אחרי 10/2023; ארגמן הצטרף לתנועה). INSS מעדיף את חזרת הרשות "גם במחיר" שחמאס ישמר ויעצים את יכולותיו.
+- המחברים ("רגיעה על פני הכרעה"): התמיכה בהפסקת אש מול חמאס רווחה במערכת הביטחון "כמעט מקיר לקיר", למרות ההבנה שתחזק את הארגון; ביסודה הקונספציה שחמאס לא מעוניין בהסלמה ומלחמה תפרוץ בעיקר ממיסקלקולציה, ושמצוקת הרצועה כלכלית ולא אידאולוגית. "הפחד המשתק משאלת ה'יום שאחרי' מנע כל דיון רציני" בחלופת הכיבוש; "דחיית קץ אסטרטגית".
+- הקריאות לכיבוש (כב) כמעט כולן מהימין הדתי-לאומי (סמוטריץ', פייגלין, "דרך חיים" עם מתווה אופרטיבי) — "נדחו בשאט נפש" — כך נראה מה שהקונספציה הוציאה מהדיון.
+- עקביות מוסדית למרות החלפת אנשים: כוכבי (רמטכ"ל חדש) ושב"כ (שהתנגד באוגוסט 2018) תומכים בחידוש הכסף בינואר 2019 — "העברת הכסף משמרת יציבות".
+- ניצול הקונספציה בידי היריב: הסלמה מבוקרת אחרי כל פעימה כדי לסחוט את הבאה; חמאס סירב לקבל את הכסף וקטאר ביצעה "הסבה תודעתית" (משפחות עניות); האירוויזיון כנקודת תורפה; רקטות לגוש דן ולשרון (3/2019) → תמרון שנערך בגלוי ובוטל → הקלות ודיג 15 מייל; מענק 480 מיליון דולר (180 לעזה) למחרת "גן סגור" (690 רקטות, 4 הרוגים).
+- כוונות מוצהרות באותה תקופה: אל-חיה "להפוך את האדמה לגיהינום... המקומות הקדושים" (1/2019); פתחי חמאד (7/2019) "מוכנים למות ולחצות את הגדר... לשחוט כל יהודי" — הופץ בידי המתפ"ש עצמו.
+- סרחאן (ראש מת"ק עזה, 5/2019): "עזה היא לא איום קיומי... בגלל כמה אלפים שם נאבד את הקשרים עם העולם"; "הפתרון אזרחי ולא צבאי"; "שני הצדדים מרוויחים" — האמירה הבוטה ביותר של זי. המכשול העילי (6 מ', כרם שלום–זיקים) — זה שנפרץ ב-7.10; "מדיניות הביצור".
+- הנייה 12/2018: "השקט המקומי ברצועה אינו סותר את המשך המערכה האקטיבית ביהודה ושומרון" — חמאס עצמו מנצל את הבידול.
+- רעיון של יובל (לפני פרק 31): "בימין השמרני הייתה גם תמיכה באי-הכרעה בעזה ובתיעדוף של החמאס כאויב שכבר יש לו מה להפסיד (ק4). ההבדל — זה הוסבר/תורץ מול אלטרנטיבה גרועה יותר: חזרת הרשות לעזה, איחוד עם יו"ש והקמת מדינה פלסטינית. אבל גם כאן, האופציה הזו התקיימה רק בדמיון הישראלי, ונראה שמעוני המחקר בישראל התכתבו בעיקר עם עצמם. במציאות, למרות מאמץ מצרי עצום ולחצים בין-לאומיים שנמשכו שנים, לא הצליחו להביא להסכמה בין רש"פ לחמאס שנמשכה יותר מזמן קצר". ממצא מנוסח: השמאל והימין השמרני התווכחו על אפשרות שלא הייתה קיימת — השמאל רצה את חר, הימין חשש ממנה, שניהם הניחו שהיא אפשרית (והספר מראה שלא: 467, 494, 471, 498, 507). הנימוק הימני — רציונליזציה על סכנה מדומיינת שמשרתת את אותה תוצאה (ק4, אמ); אותה מדיניות נשענה על שתי הצדקות הפוכות שאף אחת לא נבחנה מול המציאות. החלטה: לתייג תמיכה ימנית ב-ק4/פצ עם הערה "נימוק ימני: מניעת מדינה פלסטינית"; +בד אם נאמר בדיעבד.
+## טיוטת זרימת הקונספציה (יובל ביקש, לפני פרק 31; ייכתב מחדש עם "מלכודת אוסלו")
+- הסתייגות: מספרי השורות לפי נקודת שבר תלויים בכיסוי הספר ובבחירת הסימון; 1993–2002 מכוסות בקושי (46 שורות).
+- שלבים: (1) כינון 1993–2000 — ארבעת עמודי התווך; אנומליות כבר אז (פיגועי התאבדות, חודייביה). (2) משבר והתאמה 2000–2005 — האינתיפאדה וחומת מגן תיקנו ולא פירקו; ההתנתקות על ק3 (הרשות ומצרים "יטפלו"); 17 אזהרות; הע כדפוס. (3) החלפת קבלן המשנה 2007–2014 — השתלטות חמאס האנומליה החזקה נגד ק3; הגרעין נשמר — חמאס "כתובת", חמ, הס, אס; נע בעסקת שליט; ק4 וחמ מתחזקים בעמוד ענן. (4) מיסוד 2014–2018 — צוק איתן והמנהרות; single-loop (מכשול, אספקה); דוקטרינה רשמית; על בשיאו (23), סנ (8); שלוש אזהרות 2016 נדחו. (5) הבידול כנכס 2018–2019 (263 שורות) — ק4 47, הס 40, קט 32, מי 30, אמ 29; הפיצול כ"יתרון אסטרטגי"; מעבר משמאל לימין בהצדקות הפוכות; חמאס מכריז על חציית הגדר. (6) 2021–2023 — אחרי הפרקים הבאים.
+- מנגנונים: קוגניטיביים (על, הע, זי, השלכה); ארגוניים (סנ, עקביות מוסדית שורדת החלפת רמטכ"לים, ראשי שב"כ וממשלות כולל 2021); פוליטיים (אמ, אותה מדיניות בנימוקים הפוכים); חיצוני (חמאס מנצל ומזין — ק4+מת).
+- באיזו מידה — מדיד מהטבלה: אנומליות שלא שינו את הגרעין, מספר מוסדות, פעמים ששרדה החלפת אנשים, יחס א/הב (6 הודאות בלבד).
+- למידה: רק במעגל אחד (כיפת ברזל, מכשול, כוונון אספקה, חלופות מדיניות); הנחות היסוד לא נבחנו.
+- השערות: alt2 נדחית בבירור; alt1 נתמכת חלקית (הוראת קבינט, זמיר, איזנקוט "עד השלמת המכשול") — אבל הדחייה מניחה חמ ולכן פועלת בתוך הקונספציה; היעדר אסטרטגיה — "היעדר האסטרטגיה נוסחה לאסטרטגיה".
+- הסתייגות מרכזית: המודל בהצעה מתאר נסיגה בשלושה שלבים; הנתונים נראים יותר כגרעין יציב (ק3, ק4, חמ) עם חגורה מגינה משתנה (לקטוש) — להכריע אחרי השלבים המוקדמים.
+## פרק 31 — "חגורה שחורה", הג'יהאד בתפקיד הילד הרע (מאי 2019 – ינו' 2021; שורות 1089–1133)
+- "מנגנון פרשני" (המחברים): האלימות מיוחסת ל"ילד הרע" (הג'יהאד; "אדם אחד מדרדר את הכול" — אבו אל-עטא), וחמאס הריבון האחראי. פתווא חמאס שאוסרת ג'יהאד "ללא אישור מהפיקוד" פורשה כהתמתנות. "חגורה שחורה" (11/2019) — מבצע יזום "במנותק מחמאס", ואחריו "גזרים" לחמאס כגמול על אי-התערבות; אחד מיעדי המבצע "שימור חמאס מחוץ למעגל האש"; "צה"ל נזהר שלא לפגוע בנכסיו" (2/2020).
+- שתי הצדקות הפוכות לאותה מדיניות: דוסטרי (JISS, ימין שמרני, לימים דובר רה"מ) — חמאס "אויב מוכר שהתמסד", "יש לו מחיר הפסד", עדיף על איחוד הרשות, "לחיות על חרבם"; יאיר גולן (שמאל) — "עדיפה האי-לחימה", "מדיניות נדיבה", פועלים, ו"אם יש דבר בטוח הוא מידת הפירוד הפלסטיני" — גולן מפרסם ב-JISS. אף אחד לא מתייחס לכך שהפיוס נכשל בפועל.
+- המערכת קבעה את עמדת השר ולא להפך: בנט ("ביעור חמץ", 3/2019) כשר ביטחון (11/2019) — אימץ תמריצים לחמאס, "המשך ישיר לקו של נתניהו אך ללא הביקורת מימין"; תקף את גנץ על קריאה לכיבוש; גנץ (הבטיח "להכריע צבאית") — "שר הביטחון הרביעי מאז החל תהליך ההסדרה, והאסטרטגיה הגדולה נותרה ללא שינוי". (שת בכיוון הפוך — מבקר נץ שנקלט.) ראיה חזקה לקונספציה ברמת המוסד.
+- סינוואר 4.11.2019 (אל-אקצא, ממר"י): "סבלנו בשקט רעב, פצועים, מצור — רק כדי לבנות כוח שבעזרתו נוכל להשפיל אתכם עד עפר"; מאות ק"מ מנהרות, מאות חדרי פיקוד, אלפי טילי נ"ט מייצור עצמי; צינורות מגוש קטיף לייצור טילים. חמישה שבועות אחר כך כוכבי: "עיקר עניינו של חמאס הוא לשפר את רווחת תושבי הרצועה".
+- עמית סער, ראש חטיבת המחקר באמ"ן (7/2020; "המומחה מספר 1 לעזה"): "לחמאס אין עניין בעימות... מה שמדאיג אותו יותר מכול הוא המצב הכלכלי"; מכיר בזהות הדתית ("ארגון התנגדות דתי") ובכל זאת "המעצב העיקרי — הכלכלה"; חמאס מורתע? "מאוד, עם שלושה סימני קריאה"; הסייג היחיד — ייאוש (גם הוא ק4). (מקושר לרעיון "צינור הקידום הפנימי" — מאמרו ב-2019 ואז ראש המחקר.)
+- תרגיל "המשענת האיתנה" (12/2020): נחיתה מהים, תמרון יבשתי, מארב לרכב צבאי, חטיפת חיילים — צה"ל (תדרוך למקור ראשון, "הרווח כולו של צה"ל"): "המכשול סגר את סיפור המנהרות... ישראל יכולה להתמודד בקלות"; INSS (מיכאל וצורף): "עיצוב תודעת עוצמה כמענה לחולשה" → להאיץ הסדרה. הראיה החזקה ביותר נגד alt2, וגם הדגמה איך הלמידה במעגל אחד (המכשול) עיוורה לאיום העילי.
+- צה"ל אימץ פעמיים את הסבר חמאס ל"ירי בטעות" (ברקים, 11/2020 ו-1/2021).
+- "ההתמכרות לשקט מהכסף הקטארי": יוני 2020 עיכוב במשלוח → "בצה"ל חוששים... נערכים להידרדרות". אוגוסט 2020: חמאס מסלים כדי לחדש את המענק → 7,000 פועלים וחומרים דו-שימושיים; 2021: מענק מוכפל ל-360 מיליון דולר (150 ב-2020). כוכבי בעד פועלים, שב"כ נגד.
+- מסמכי חמאס שנחשפו בדיעבד: כבר ב-2019 תכנן הסכם הגנה עם קודס וחיזבאללה ל"התקפה מכל החזיתות" — בזמן שישראל ניסתה לבדל אותו מהג'יהאד; חמ"ל הפלגים המשותף (מ-2018) ותרגיליו "זכו לזלזול".
+- מאיר אטינגר (ממחברי הספר) הזהיר ב-11/2019: "אשליית ההסדרה של ממשלת הימין עלולה לעלות במחיר כבד יותר מאשליית אוסלו" — לציין בתזה שזה מקור מתוך הספר עצמו.
+## פרק 32 חלק א' — הדרך לשומר החומות (ינו'–יוני 2021; שורות 1134–1170)
+- יובל: "עוצמת האשליה של ההנהגה הפוליטית והביטחונית בישראל אחרי שומר חומות — לא בטוח שהיא מכוסה בקודים". הוצעו שני קודים: ניצחון מדומה (נד) — הכרזה על הישג מכריע/אסטרטגי שהתבררה כלא נכונה (מה הוצהר, מה הפריך ומתי); ההבדל מתש: תש היא הערכה, נד הכרזה על הישג "שכבר הושג", וההכרזה מזינה את הקונספציה. ערביי ישראל כחזית (עי) — פרעות בערים המעורבות, הפלג הצפוני, ועדת המעקב.
+- דוגמאות נד: נתניהו וגנץ "המטרו הפך למלכודת מוות... הישג אסטרטגי"; "מחזיר אותם אחורה שנים"; "חמאס מורתע כעת" (18.5); כוכבי (INSS, 12/2022) "אל תנסו להשיג דירה בעוטף... ההרתעה הרבה יותר משמעותית"; חליוה (ראש אג"ם ואז ראש אמ"ן) "חמש שנות שקט" (2021, וחזר ב-2022); דבורי — "ישראל השתגעה" (טור שבח לכוכבי).
+- המחברים: תקיפת המטרו "תרמה לקונספציה שהתפתחה אחרי שומר חומות שחמאס אינו רוצה מלחמה"; "פעולת ההונאה נגד חמאס הפכה להונאה עצמית של הנהגת צה"ל והדרג המדיני"; "חמאס לא הורתע, אלא תפס את עצמו כמנצח".
+- גניזת תחקיר המטרו (פינקל, מרכז דדו): התקיפה נכשלה (מחבלים בודדים במטרו; טולדנו "פחות ממה שקיוויתי"), והתחקיר הושמט מכנס הרמטכ"ל — הראיה הישירה ביותר למנגנון ארגוני שחוסם למידה. הכישלון הטקטי תורגם ל"שינוי אסטרטגי שאינו נמדד בנפגעים" (הע).
+- ההתרעות היו פומביות: חמדאן — משוואה חדשה (פגיעה בירושלים = רקטות לעומק); דף 5.5 "אזהרה ברורה ואחרונה"; הנייה "אל תשחק באש"; אבו עובידה — אולטימטום לפי שעה; ובכל זאת "לא היה מידע מוקדם או התרעה קונקרטית", ושעתיים לפני הירי לירושלים נוסבאום: "הפיצוץ נמנע".
+- ויתורים מתפרשים בצד השני כחולשה, פעמיים ברצף: הסרת מחסומי שער שכם (בלחץ שב"כ/ארגמן) — "ניצחון" ושלב לאינתיפאדה; סגירת הר הבית והסטת מצעד הדגלים — ואז ירי על ירושלים. "מדיניות הכלה בהובלת השב"כ" בהר הבית. הזירה הצבאית בעזה "קובעת עובדות" בירושלים — קריסת הבידול בין הזירות.
+- חמאס בקמפיין הבחירות: בניין הכוח הוא לשחרור "ירושלים, אל-אקצא ופלסטין כולה" (סותר חמ/ק4). אבו מאזן דחה את הבחירות — וגם מערכת הביטחון חששה מניצחון חמאס (ארגמן): הפיצול כהחלטה פלסטינית בהסכמה ישראלית שקטה.
+- גם אחרי הירי לירושלים — בן ישי: סינוואר רצה רגיעה וגורמי החוץ/דף גברו עליו (על/הט). הקבינט: "אין לנו רצון במלחמות גדולות ואין מה להרוויח מהן" (אמ). צה"ל: "אין טעם בתמרון", "עוצמה אווירית לבדה תשיג הכרעה". 4,360 רקטות — מול תדרוך 12/2020 "ישראל יכולה להתמודד בקלות".
+- מבקר המדינה: שב"כ לא סיפק התרעה על פרעות שומר החומות. המחברים: ההיערכות שנבנתה אחרי הפרעות מנעה את הישנותן באוקטובר 2023 — דוגמה נדירה ללמידה שיושמה (יי); לציין כדי לא להציג תמונה חד-צדדית.
+- יוסי כהן (ראש המוסד היוצא, מאדריכלי הכסף הקטארי): "עד שומר החומות קיווינו שהמעורבות הקטארית תביא אותנו להסדרה" (הב). אחרי המבצע — "שינוי מסוים": פיקוח על השיקום (למידה במעגל אחד). נתניהו (מענה למבקר 2025) — רצה להאריך כדי לחסל את דף, כוכבי וגנץ התנגדו — בד.
+- דובר צה"ל הפעיל רשתות השפעה בחשבונות פיקטיביים מול הציבור הישראלי (הארץ 2023) — ניהול תודעה פנימי שמשמר את הקונספציה.
+## פרק 32 חלק ב' (שורות 1171–1186; סה"כ 1,186)
+- אישורי יובל: 539 = ומ; 545 — הוסר ומ; 546 = פג; 545–546 = מע; 547 (כוכבי) — יובל התכוון ל"על" "אבל לא בטוח שמתאים"; נימוק: המידע המפריך (מחבלים בודדים, תחקיר שקבע כישלון) נטמע כ"שינוי אסטרטגי שאינו נמדד בנפגעים" — מנגנון הטמעה (הט). שורה זו הועברה לנקודת השבר 2023.
+- אותו אירוע — ניצחון בשתי התפיסות: בישראל "החזרנו אותם עשור אחורה", ונתניהו בכנסת (26.6.2023): "מספר הטילים... עומד על 0! ...המכה שינתה את המשוואה"; אצל חמאס (דחוח-הלוי, JCPA 2024) — שומר החומות כנקודת המפנה לתוכנית 7 באוקטובר: תיעדוף התעצמות, אימון ו"ציר ההתנגדות" לאיחוד הזירות. ההדגמה החזקה ביותר לנד.
+- מסמך אמ"ן מזמן אמת (פורסם בתחקירי צה"ל 2025): "חמאס הופתע מעוצמת התגובה... התנועה מורתעת וזקוקה לשיקום". באותו זמן סינוואר בפומבי: 500+ ק"מ מנהרות, "כמעט ולא נפגעו... כשירות 95%".
+- מסמך "הגנה רב-ממדית" (הרצי הלוי, סגן הרמטכ"ל, 8/2021): "ניצחון מובהק" על בסיס עליונות טכנולוגית ו"בלימה מוחלטת" — למידה במעגל אחד שמתעצמת אחרי ניצחון מדומה. כוכבי 12/2022: סינוואר "היה מ"פ... הבין את ההשלכות רק אחרי כמה חודשים" (זי). 2022 — "התקופה השקטה ביותר מאז ההתנתקות" + הגדלת מכסת הפועלים.
+- הכוונה הדתית בתכתובת פנימית, לא בתעמולה: איגרת סינוואר לח'אמנאי (6/2021) "הבטחה אלוהית... שאין ממנה מנוס"; הנייה–סינוואר "אנו קרובים להשמדת מדינתו"; פתחי חמאד "המלחמה הזו הייתה ניסוי... ונחצה את הגבולות... בשנה הבאה במג'דל, ביפו..."; ביטאון חמאס 1/2023 "המערכה עשויה להיות קרובה, קרובה מאוד". ראיה חזקה לפער בק1.
+- "קולות במדבר": מילשטיין (ממנסחי "עזה האחרת" ותומך ההקלות 2019) 5/2021 — "קריסה של דוקטרינת ההסדרה שביסודה ההנחה ששיפור מרקם החיים יוצר מחיר הפסד" (הניסוח המפורש ביותר בספר של ק4 כהנחה שקרסה — המקרה הראשון שבו אחד ממנסחי הקונספציה מודה בזמן אמת; הוצע שת+הב); 9/2021: סינוואר "חותר ליזום מהלך התקפי", ההסדרה לחמאס "רגיעה זמנית לצורך בניין כוחו". אליאור לוי: "מצבה הכלכלי... הטוב מאז הפיכת חמאס... ועדיין בחרו במלחמה" — אבל מציע "הסדרה ברע": שינוי בכלי, לא בהנחה.
+- ובכל זאת, חודש אחרי (6/2021) המנגנון הקטארי חודש "באמצעות גורם שלישי", כי "חמאס זקוק מאוד לכסף"; איומי סינוואר פורשו כ"תסכול" (הט). ממשלת בנט-לפיד, הנשענת על רע"מ, "נזקקה לשקט" (לצ/אמ). = למידה במעגל אחד.
+- נד ועי — עדיין לא אושרו (נכון לאותו שלב).
+- הבהרת מתודולוגיה: הט אינו קוד — זה המנגנון שנרשם בהערה ליד על (לפי ג'רוויס): הטמעה (הט) — מידע סותר מתפרש כך שיתאים לאמונה; סגירה מוקדמת (סק) — מסקנה ננעלת לפני שהמידע נבחן.
+- כלל של יובל להגדרת חלופה (בח): "ההצעה לבטל את כל ההסדרים איננה חלופה. החלופה חייבת להיות מעשה אקטיבי כלשהו... מה הממשלה אמורה לעשות כעת?" — מילשטיין 560 נשאר בח.
+- אומצו: נד (ניצחון מדומה; 11 שורות, עמ' 545–557) ועי (ערביי ישראל כחזית; 542, 548–550). 70 קודים.
+- שאלת יובל: איך לתייג איומי חמאס לירות אם לא ימשיכו את הכסף / לא יבטלו את מצעד הדגלים / לא יעשו מה שהם אומרים → אומץ קוד סח (סחיטה באיום): דרישה קונקרטית מישראל (לעיתים עם מועד) ואיום באלימות; בהערה: מה נדרש, מועד, האם ישראל נענתה, האם מומש; אם נענתה — +ומ/נע. מאפשר למדוד כמה פעמים איום הוביל לוויתור ובכמה מהן הוויתור הגדיל את התיאבון. מקרים: 505, 532 (מענק), 537 (בחירות), 539 (שער שכם), 543 (אולטימטום אבו עובידה), 561 (סיוע קטארי).
+- סח אומץ (71 קודים), תויג לאחור ב-16 שורות (389, 425, 442–443, 478, 479, 505, 517–518, 532–533, 537, 539, 540×2, 542–543, 543, 561, 562). ממצא: ב-11 מתוך 16 ישראל נענתה במלואה או בחלקה; בכ-10 מהם חמאס מימש את האיום בכל זאת.
+- שאלת יובל: "אנחנו עוקבים אחרי התירוצים לכניעה לסחטנות של חמאס?" → אומץ שדה חמישי בסח: "נימוק הוויתור" (מהטקסט בלבד; אחרת "לא נומק"). תוצאה: מניעת הסלמה ×6 (בעיקר המלצת שב"כ וצה"ל), מצב הומניטרי/יציבות ×4, היעדר חלופה/חזיתות אחרות ×1, יציבות הקואליציה עם רע"מ ×1; לא נומק ×2. ממצא: מערכת הביטחון היא כמעט תמיד הגורם הממליץ על הוויתור, לא הדרג המדיני — מתחבר לעקביות המוסדית.
+- תובנה של יובל (חשובה): "מערכת הביטחון בפועל היא זו שמנהלת את הדברים באמצעות ההמלצות שלה והאופן שבו היא מציגה אותן. כך היא מנווטת דרג מדיני שחושש מהסתבכות ומהליכה כנגד הגורם המבצע החזק ביותר". עוגנים: אליסון — פוליטיקה בירוקרטית (כבר בהצעה); יורם פרי "בין הכרעות למשברים"; יגיל לוי (יחסי דרג מדיני-צבאי). שלוש דרכי שליטה בנתונים: קביעת החלופות המוצגות (כיבוש "לא הוצג אפילו כחלופה"); סינון מידע (המנהרות שלא הוצגו בקבינט; תחקיר המטרו שנגנז); מסגור המחיר ("יפגע באזרחי עזה", "יזרז הסלמה"). מקרים הפוכים להציג: ליברמן אסר דלק (10/2018, עמ' 481); נתניהו הקפיא כסף (1/2019) וחזר בו אחרי התנגדות מערכת הביטחון (506); נתניהו דחף לחסל את דף נגד כוכבי (551); נימוק קואליציוני 2021 (פוליטי). עד כה — גם במקרים אלה הדרג המדיני חזר לקו המערכת.
+## פרק 33 חלק א' — ממשלת השינוי (יוני 2021 – 2022; שורות 1187–1236)
+- יובל לפני הפרק: "יש הרבה ביטחון עצמי ודמיונות וקריאת מצב שגויה לחלוטין מצד הצמרת הביטחונית, המדינית והתקשורתית בישראל".
+- הסחיטה הצליחה כמעט תמיד — 7 מקרים בפרק: חזרה למצב שקדם ל-11 במאי (אל-חיה); מצעד דגלים מקוצר (15.6); ביטול סנקציות תוך 4 ימים והקלות חדשות (8/2021, "החשש מעימות רחב שהממשלה לא חפצה בו"); הקלות 10 ימים אחרי רצח בראל חדריה-שמואלי (הוראות הפתיחה באש אפשרו להתקרב לגדר — המשך הוויתור על הפרימטר); מכבסת הדלק אחרי אולטימטום ל-19.10 (8 מיליון דולר). המחברים: "ההצלחה בשימוש בכוח הובילה לדרישות נוספות" (580). חמאס מכריז: "השבת המצב לקדמותו הוכחה לכישלון הישראלי לכפות משוואות חדשות".
+- הנימוק הקואליציוני מפורש: גל ברגר — "סינוואר ידע כל העת: לבנט אין ממשלה בלי הכסף הקטארי... מוטב להכניס את הכסף ולא לסכן את הממשלה השברירית". חמאס ומצרים פעלו לשמר את ממשלת בנט — האילוץ הפוליטי הישראלי הפך למנוף בידי היריב. ברגר רומז ל"בכירים לשעבר בעלי קשרים עסקיים עם קטאר" שלוחשים ש"קטאר התקווה היחידה" — אין ראיה, אפשר כמשימת מחקר.
+- "שינוי אסטרטגי" — העברה דרך האו"ם ("לא יעבור יותר כסף במזוודות") — הוא בדיוק מה שסינוואר העדיף במכתב פנימי להנייה ("בידינו קלפי לחץ... הדיפלומטיה הקטארית"; העדפת האו"ם על הרשות/מצרים); אח"כ מכבסת הדלק (אל-ערג'אני) העלתה שכר פקידי חמאס מ-1,200 ל-1,800 ש"ח. המחברים: "השינוי בעיקרו טכני ופרוצדורלי... המהות נותרה". = למידה במעגל אחד מובהקת. האחריות על הכסף עברה מהמוסד למשרד הביטחון. גנץ באותה הודעה: "אנחנו לא מקבלים שום התעצמות".
+- מסמכי שלל (רוסט, מרכז מאיר עמית 2025): שומר החומות קו פרשת מים — "ניתן להשמיד את מדינת ישראל"; יעד השתלטות על הרשות; "ההודנה תשמש לבניית המערכה הגדולה" — ההסדרה כשלב הכנה בתפיסת חמאס עצמו.
+- ועידת "הבטחת אחרית הימים" (30.9.2021, בחסות סינוואר): "השחרור תוך שנים בודדות", רישום דירות ומוסדות, כללי יחס ליהודים (להרוג/לעכב מומחים); סינוואר: "הסכסוך לא יכול להסתיים אלא ביישום הבטחת הניצחון... מן הים ועד הנהר"; "התנתקות 2005 התנסות בשחרור". פורסם בישראל היום 7.10.2021. 12 יום קודם — לפיד "כלכלה תמורת ביטחון" (שלל כיבוש: "אין לנו מה לחפש שם"; "הצעה רצינית מעולם לא הונחה" — אחרי שבע שנים של הקלות; הרשות "הגורם המרכזי" — באותם ימים שהרשות נסוגה מתשלום המשכורות; "אינו מזהה כל חיסרון"); חמאס לעג: "להחליף את המטרות הלאומיות בהטבות כלכליות".
+- כלכליסט (פסקין) בזמן אמת: "המדיניות שאימצו כל ממשלות ישראל מאז עליית חמאס לשלטון — שיפור כלכלי תמורת שקט... הנוסחה לא הוכיחה את עצמה" — עדות לעקביות המוסדית.
+- קטאר בחום הממסד: הסכם יהלומים; כוכבי נפגש בחשאי עם הרמטכ"ל הקטארי; אפרים הלוי: תמיכת קטאר בחמאס "מציאות נסבלת"; גנץ: "תורמת ליציבות"; ביידן — "בעלת ברית חשובה שאינה בנאט"ו".
+- יאיר גולן (11/2021): "עדיף לנסות קודם את דרך ההסדרה הנדיבה. ממה יש לנו לפחד?". "בירושלים ובמטה הכללי רווחה הסברה שחמאס מורתע... והפועלים מרסנים". ישראל העניקה חסינות מסיכול למנהיגי חמאס בעזה שהכווינו טרור ביו"ש (ומ; ללא ה"ש). ג'נין: פוקס — "לתת לרשות הזדמנות" → "גדוד ג'נין"; "שלטה בצה"ל הקונספציה, שחוזקה על ידי מסרי הרשות" — ק3 בזירה אחרת.
+## פרק 33 חלק ב' (שורות 1237–1281; סה"כ 1,281)
+- תובנה של יובל: "הטילים והמהומות על הגדר בירידה משמעותית מאוד, ובמקומם פרקטיקות הסחיטה שמעידות על ביטחון הולך וגובר והצהרת הכוונות, שניהם במגמת עלייה משמעותית". בנתונים: גד — 24 שורות ב-2018, אחת ב-2021; סח — מ-6 ל-22; הכ גבוה לאורך כל הדרך (סח 2018 בתיוג לאחור — מגמה, לא מדידה מדויקת). ניסוח: המעבר מלחץ פיזי ללחץ מילולי מלמד שחמאס הסיק שהאיום לבדו מספיק; בישראל קראו את אותה ירידה הפוך — כהרתעה (חמ). דוגמה: רמדאן 2022 — בישראל הרתעה, במסמכי השלל "הצלחה אסטרטגית" בתוך הונאה להסתרת ההכנות.
+- "הקלות תחת אש" (12/2021, מערכת הביטחון מנסחת): ישראל דרשה עצירת טרור ביו"ש כתנאי — חמאס דחה ואיים — ישראל ויתרה והוסיפה 5,000 היתרים; "שחמאס יסביר ל-10,000 סוחרים ופועלים..."; ההתניה בשבויים בוטלה במפורש ("ללא קשר לסוגיות אחרות").
+- מערכת הביטחון ממליצה על הוויתור — שלושה מקורות: שמרית מאיר (יועצת בנט) "צה"ל היה גורם מאוד מרסן — ובצדק רב"; צה"ל ושב"כ נגד חיסול סינוואר ("אין קשר מבצעי ישיר", 5/2022; עציון: "כל גורמי הביטחון סבורים"); חמאס עצמו (8/2022): "הצבא מציג לדרג המדיני תרחישים של 700 הרוגים אם יפלוש" — גם היריב זיהה את המנגנון. התקשורת מאמצת (הראל, ברגר, יששכרוף "נחזור לאותה נקודה... עם חמאס שולט").
+- מאיר: היתרי הפועלים "גיים צ'יינג'ר"; "דברים שהיו קבורים אצל נתניהו שנים... הכול התקדם". החלטת ממשלה 1328 (3/2022): 20,000 היתרים + 40 מיליון ש"ח לשדרוג ארז — בעיצומו של גל הטרור; יעד 30,000 מוסכם מול קטאר; חידוש 360 מיליון. ליברמן (בדיעבד): הממשלה לא יכלה לעסוק בסוגיות ליבה בגלל הרכבה. "עלות השחר" (8/2022) התאפשר רק אחרי פיזור הכנסת — ראיה הפוכה לבלימה הקואליציונית.
+- המכשול הושלם (7.12.2021): גנץ "קיר ברזל, סנסורים ובטון"; כוכבי "משנה מציאות"; נתניהו "יום היסטורי" — הסכמה חוצת מחנות. הראל: "ישראל אינה מחפשת את כיבוש עזה אלא מתבצרת... בבתי הספר הצבאיים מלמדים שקו המגע לעולם ייפרץ". מסמך אוגדת עזה "קיר הברזל": המכשול והמודיעין "מורידים את סבירות הפשיטה" (מצוטט בתשובת נתניהו למבקר 2025). שבוע אחרי — תרגיל "מגן אל-קודס": פלישה, כיבוש מפקדת אוגדת עזה, חטיפה; "המשענת האיתנה 2". תושבי נתיב העשרה התלוננו על האימונים — צה"ל הרגיע במכשול; המגדל שלא הושמד (תקיפה "מינורית כדי להימנע מפגיעה בחיי מחבלים") שימש ב-7.10 לירי על ה"רואה-יורה"; 20 נרצחו.
+- INSS 1/2022 (טרכטנברג ושלום): להמשיך ב"כלכלה תמורת ביטחון" "גם אם סיכוייו אינם גבוהים" — לגיטימציה למבצע עתידי. מול זה מבקרים עם חלופה אקטיבית: יום טוב סמיה ("40 שנה רק להגן, להתנתק, כיפות ברזל"), קובי מיכאל (INSS 12/2021: "מצבו האסטרטגי של חמאס אחרי הסבב טוב יותר"; ליטול יוזמה בכל הזירות).
+- אבו עובידה בדיעבד: "הונאה אסטרטגית... מתחילת 2022... הכלנו... כדי להרוויח זמן" — המונח "הכלה" בפי חמאס; ישראל: "אירועים טקטיים". "חומות יריחו" על שולחן אמ"ן במאי 2022 — "לא ריאלית"; תוכנית ל-9/2022 נדחתה לתיאום עם איראן וחיזבאללה; מסמך בכתב יד סינוואר 24.8.2022 — הנחיות לפריצת הגדר (אותו חודש של "עלות השחר" שבו חמאס "נותר מחוץ לתמונה").
+- הצהרות מתבהרות: סינוואר 4/2022 "כל אחד יכין רובה... סכין או גרזן" (ואז אלעד); "מהלך גדול" לניקוי בתי הכלא מכל האסירים (17 חודשים לפני); אל-חיה 6/2022 "איננו כוח הגנתי אלא התקפי... המערכה הבאה בלב ליבה של הישות"; בן מנחם 6/2022: הזרוע נערכת לחדירה ליישובים וחטיפה. חמאס שולט בפועל בהר הבית.
+- נד: בנט 22.6.2022 "השנה השקטה מזה 15 שנה... תמונת הניצחון האמיתית"; "חמאס מורתע... שינינו את המציאות מקצה לקצה" (ומציג את ביטול המצעד כסחיטה של התקופה הקודמת — אך ממשלתו קיצרה אותו). לפיד אחרי עלות השחר: "מטרות המבצע הושגו"; מערכת הביטחון: הימנעות חמאס "מוכיחה את יעילות התמריצים" → "מדיניות אזרחית יזומה, מרחיבה ורציפה".
+## פרק 33 חלק ג' (שורות 1282–1286; סה"כ 1,286)
+- מסמך שב"כ (10/2022, מצוטט בתשובת נתניהו למבקר 2025): ארבע חלופות — הכרעה "לא ריאלית"; החרפת לחץ כלכלי "לא מומלצת"; הקלת לחץ "מומלצת"; הסכם ארוך טווח — בלי המלצה. אולי הראיה החזקה ביותר לממצא המרכזי: הגוף המקצועי קובע מראש אילו חלופות לגיטימיות, והדרג המדיני מציג זאת בדיעבד כבסיס להחלטותיו.
+- רונן בר (ראש השב"כ, 9/2022): התחיל בהסתייגות מהבידול ובתמיכה בסנקציות ("החלוקה לדר אל-אסלאם ודר אל-חרב לא תופסת יותר"), אבל: "הציבור העזתי קיבל טעימה של דו-קיום... זה הציבור שיצטרך ללחוץ על סינוואר" — ק4 בניסוחה הטהור, ובסוף תמך בהגדלת מכסות הפועלים (על בתנועה).
+- יאיר גולן (8/2022): "חמאס הוא כבר מזמן פרטנר" — ק1 במפורש. מערכת הביטחון (9/2022): חמאס לא הצטרף ל"עלות השחר" בגלל הפועלים.
+- INSS (ברוך ידיד, 11/2022): ההכלה הישראלית "פוליסת ביטוח" בעיני סינוואר; "האסטרטגיה הדואלית" — אזהרה מזמן אמת שחמאס מזהה ומנצל את אמ.
+- יובל אימץ את כל 35 ההצעות לפרק 33 (כולל סח בחמש שורות נוספות). משימת מחקר 36 (חדשה): תפקידם של בכירים לשעבר עם קשרים עסקיים לקטאר בעיצוב ההמלצות על הכסף הקטארי (גל ברגר 8/2021).
+## פרק 34 — החלטות של יובל לפני הקידוד
+- קוד חדש ס — סרבנות (לשימוש גם במקורות אחרים מעבר לספר).
+- פצ מורחב: גם הפיצול שישראל השתמשה בו בין חמאס לג'יהאד האסלאמי (לא רק חמאס–רש"פ).
+- קוד חדש להטעיית חמאס: "כל פעילות ההטעיה של החמאס שעשה שימוש נרחב בקונספציה הישראלית (ק4) כדי להוליך את ישראל שולל" — יובל סימן "הט (הטעיה)" (התנגשות עם מנגנון ההטמעה — ראו הפתרון בהמשך).
+- פתרון ההתנגשות: הט = הטעיה (קוד חדש); מנגנון ההטמעה של "על" שונה בכל ההערות (54) ל-הטמ. סרבנות (ס) נוסף; פצ הורחב (חמאס–ג'יהאד).
+## פרק 34 חלק א' — "על העיוורון": השנה שקדמה למלחמה (12/2022 – 10/2023; שורות 1287–1327)
+- המחברים (עמ' 611) מנסחים כמעט במילים של יובל את הממצא המרכזי: "מי שהגדיר את תמונת המציאות, ניסח את החלופות וקבע במידה רבה את גבולות האפשרי והבלתי-אפשרי, החזיק בכוח עצום לעצב גם את התוצאה"; "אל שולחן הקבינט הגיעו מלכתחילה חלופות שנעו בתוך מרחב מצומצם שעוצב בידי המערכת" — לצטט כתמיכה מבחוץ (ניסוח המחברים). מרכז דדו (ברק, שפירא, שיניאק, "בין הקטבים" 2021): צה"ל "כבר אינו חותר להביס את חמאס... מנסה להחזיר את היציבות ו'תחושת הביטחון'" — שינוי הגנתי באסטרטגיה.
+- תוכנית ההודנה 2023 נולדה במערכת הביטחון (מתפ"ש — רסאן עליאן, פיקוד הדרום, שב"כ), אושרה בפורום מטכ"ל, והוצגה כלפי חוץ כיוזמה מצרית "עוקפת ישראל"; "קבלה בפועל של שלטון חמאס", "לחזק את הגורמים המתונים בחמאס". אמ"ן 5/2023: "להצטרף לטרנד הדה-אסקלציה... הריבון החמאסי". "הנחת העבודה של כל הצדדים" (ישראל, מצרים, קטאר, ארה"ב): נכסים רווחיים יפחיתו מוטיבציה לעימות (ק4). INSS (דקל ופרלוב, 6/2023) ממליץ לתמוך "למרות סיכויי ההצלחה הנמוכים" ומונה את המחירים: טרור בזירות אחרות, ויתור על השבויים, "היעדר מענה אפקטיבי להמשך ההתעצמות" — הפעם השלישית (1/2019, 1/2022, 6/2023); אחד התנאים: הימנעות מסיכולים ממוקדים.
+- "מגן וחץ" (5/2023): ראשי מערכת הביטחון ממליצים לסיים, ראש השב"כ "בקו נחרץ יותר"; שב"כ: "חמאס דוחק בג'יהאד להפסיק" (ק3 — חמאס כמרסן); חמאס "משתמש בישראל כקבלן ביצוע" (היפוך ק3); "מצג השווא של הפיצול הפנימי שירת את חמאס בקיבוע הקונספציה" (הט). נתניהו: "שינינו את המשוואה"; "אתה לא משנה את המשטרים הללו, אך כן את התיאבון" — ניהול סכסוך מנוסח. דקל (INSS) בזמן אמת: "חמאס המרוויח העיקרי... קבע את כללי המשחק". אבו מרזוק: "מתכוננים למערכה חזקה" — פורש כתירוץ לחולשה.
+- הערכות 2023: כוכבי 12/2022 "השנתיים השקטות והיציבות ביותר"; 1/2023 "הוא לא השיג שום דבר באף אחד מהמבצעים... בחר להתרכז ברווחת האזרח"; קבינט 12.2.2023 — ראש אמ"ן "סינוואר דבק באסטרטגיה שלא להכניס את עזה למלחמה"; ראש השב"כ "מנהיג מפוכח"; גלנט — פשיטה מעל הקרקע "נחסמה לחלוטין... הציר היחיד — רקטות, 95% מסוכל"; דו"ח שב"כ 2/2023 — אין שינוי במוכנות לפשיטה, "שלא בהפתעה מוחלטת" (התנאי עצמו כתוב בדו"ח). עמית סער (ראש המחקר) 2/2023: "פעם בכמה שנים עזה תתפרץ שוב... להאריך את אינטרוול השקט"; מאמרו 2019: "המערכה הבאה לא תהיה תוצאה של התקפה יזומה" — התחזית ההפוכה בדיוק; "ריסון מופגן... דינמיקה של הכלה". אמיר אורן 2019: "מוטל על כוכבי, ארגמן והלוי למלא את הריק שהותיר נתניהו" — עיתונאי קורא לצבא לעצב מדיניות.
+- המשכיות מלאה תחת ממשלת נתניהו השישית ("ימין מלא-מלא"): הכסף הקטארי והפועלים נמשכו — עקביות מוסדית למרות חילופי שלטון.
+- הצהרות כמעט חושפות: סינוואר 14.12.2022 "נבוא אליכם במבול שואג... מבול חסר גבולות של חיילים" (שם המבצע, 10 חודשים מראש); דף "כל החזיתות יתאחדו"; "המשענת האיתנה 3" — "התקפי באופן מלא"; טלגרם 8.2.2023 "מועד הפלישה מתקרב, המתינו לאות"; כרזה בהר הבית "ההתנגדות עוד לא אמרה את המילה האחרונה". בישראל — "לוחמה פסיכולוגית".
+- סרבנות (2–7/2023): מכתבי מילואים (מבצעים מיוחדים, חטיבת המחקר באמ"ן, 1,100 אנשי צוות אוויר, "אחים לנשק" 10,000), ומכתב תמיכה של ~100 בכירים לשעבר — בהם ראשי מערכת הביטחון שהובילו את מדיניות ההסדרה (ארגמן, דיסקין, יעלון, חלוץ...). חמאס והציר ראו בכך סימני קריסה (מסמכי שלל). אזהרות אמ"ן על השבר עסקו בצפון וביו"ש, לא בעזה.
+- מילשטיין: "לא ניתן לכופף אידאולוגיה באמצעות כלכלה... גוף בעל חזון דתי יוקד העולה לשלטון לא בהכרח הופך מתון" — הפרכה מפורשת של ק4 (אך ההמלצה מתונה). דיסקין: "חוסר תקווה הוא מחולל הטרור מספר אחד" (ק1); חלופות: הסדר כלכלי או הכרעה והעברה לרשות.
+- משעל (אחרי 7.10): "הייתה תחושה כללית שעזה מתמקדת בענייניה ורוצה דלק, חשמל וסיוע... הנהגת התנועה שלחה פעם נוספת מסרי הטעיה" — ההטעיה ניצלה את ק4. שתי גרסאות סותרות בדיעבד: נתניהו — שב"כ דחה חיסול; שב"כ — נתניהו נמנע (בד).
+- הוצע תיוג לאחור של הט: 589 (אבו עובידה), 597 (רמדאן 2022).
+## רעיון יסוד: המעבר הבין-דורי של הקונספציה (יובל, במהלך פרק 34)
+- יובל: "המעבר הבין-דורי של הקונספציה מחייב כמה תנאים: 1. נשא מרכזי של הקונספציה, כלומר ארגון שהוא המחויב לה ביותר; 2. חוזקה של הארגון הזה מול ארגונים אחרים. זה בדיוק סוג המנגנון שאני רוצה לפצח ולהגדיר בצורה כזו שניתן יהיה לקחת אותו למקרים דומים (ככל שאפשר יהיה למצוא) וליישם אותו שם".
+- הערכה: כנראה לב התרומה המקורית — מעביר את יחידת הניתוח מהאדם לארגון (אנשים התחלפו: כוכבי→הלוי, ארגמן→בר, בנט→נתניהו — והקונספציה נשארה).
+- הוצעו שני תנאים נוספים (מהחומר): 3. שליטה בייצור הידע — הארגון הנושא מספק את הערכת המודיעין ומנסח את החלופות (ארבע החלופות של שב"כ 10/2022, מסמך אמ"ן 5/2023, "700 ההרוגים") — הופך את החוזק לקבוע; 4. מנגנון העברה פנימי — שגרת קידום שמעלה נושאי תפיסה לעמדות מפתח (סער: מאמר 2019 "המערכה הבאה לא תהיה תוצאה של התקפה יזומה" → שנה אחר כך ראש חטיבת המחקר).
+- בדיקה מול מקרים נגדיים: בתוך התיק — דרג מדיני שגבר על הארגון הנושא (איסור הדלק של ליברמן 10/2018; הקפאת נתניהו 1/2019; "עלות השחר" אחרי פיזור הכנסת) — אם הסטייה זמנית והתפיסה חזרה, תמיכה בתנאי 2. מחוץ לתיק — קונספציית 1973: ארגון נושא אחד (אמ"ן) עם שליטה בייצור הידע, אבל לא עברה בין דורות כי המלחמה שברה אותה וועדת אגרנט פירקה את הארגון הנושא — חידוד מה מאפשר/קוטע העברה.
+- בתזה: ארבעה תנאים מדידים, בלי לתת שם למנגנון (בהתאם להחלטה הקודמת). יובל: "או קיי".
+## פרק 34 חלק ב' — סוף הספר (שורות 1328–1349; סה"כ 1,349)
+- סמוטריץ' (מכתב לנתניהו והנגבי, 12.9.2023): "גופי הביטחון מציגים... סבב התייחסויות טכני וחסר משמעות... ולבסוף מוקראת החלטה שבדרך כלל נכתבה מראש... הצבא מנהל את תפיסת הביטחון בעצמו כמעט לבד" — תיעוד הממצא המרכזי מתוך הקבינט ובזמן אמת.
+- השבוע האחרון — עמדה אחידה (התמונה הנקייה ביותר לעקביות מוסדית): 12.9 אמ"ן — אסטרטגיית שימור השקט של חמאס "יציבה בטווח הנראה לעין"; גלנט "זו בשורה לא רעה שהם רוצים שקט, זה נובע מהרתעה" (ובאותו יום "המשענת האיתנה 4" — פשיטות על "התנחלויות דמה", תרגיל שהוקדם בחודשיים וחצי לתאריך ההתנתקות; הלוי ביקר בגבול: "מכשול שעון החול מספק הגנה... מגן וחץ הביא להרתעת חמאס"); 21.9 הרמטכ"ל: "שיפור המצב הכלכלי ברצ"ע מהווה אינטרס ביטחוני"; 27.9 אמ"ן, שב"כ, גלנט — "להתקדם בנתיב ההסדרי"; 1.10 צה"ל ושב"כ ממליצים להגדיל מספר הפועלים; 3.10 מסמך אמ"ן "המשטר ימשיך להתקיים רק באמצעות תמורות כלכליות-אזרחיות והרתעה לבדה לא מספקת"; ראש השב"כ "שקט ביטחוני תמורת הקלות"; 5.10 דף חותם על פקודת "מבול אל-אקצא" (6:30, 7.10).
+- הפרכה גלויה באותה תקופה: עמוס הראל 28.9.2023 — "ישראל מוכרת לעצמה קונספציה מוטעית שחמאס מחויב לרגיעה ושהציבור בעזה התאהב בשיפור הכלכלי". חדירה מוצלחת לשטח ישראל חמישה שבועות לפני הטבח; עימותי הגדר (8/2023) — "להרגיל את צה"ל"; ניסויי "עיאש 250". "סינוואר מעדיף להסדיר, ערורי קיצוני" (וואלה 19.9) — מצג הפיצול הפנימי (הט).
+- מקרה הפוך חשוב: ישיבת הקבינט 22.8.2023, שלפי התדרוך נועדה ל"שחרור קיטור", נקראה בחמאס (מכתב סינוואר-דף-עיסא לנסראללה, 7.10) כסימן שישראל עומדת לפעול — סיבה לצאת בלי לתאם עם הציר. מבחינת המנגנון: הפעם היחידה שהקונספציה "נסדקה" כלפי חוץ, גם אם רק ברטוריקה, דווקא האיצה את המתקפה.
+- השב"כ באוגוסט-ספטמבר 2023 מתמקד ב"טרור היהודי" ובבן גביר; עלייתו להר הבית בסוכות בוטלה מחשש שחמאס ייגרר.
+## אחרי סיום הספר — החלטות על שיטת העבודה והתזה
+- יובל: "את הספר 'תיק עזה' כבר סיימתי". לא רוצה אוסף ציטוטים נפרד; מתחיל את הכלי מהתחלה.
+- המלצה (אומצה בפועל): הבסיס הוא טבלת הקידוד (1,349 שורות). דרך יעילה: (1) קובץ ממצאים וזרימת קונספציה לכל נקודת שבר מתוך הטבלה; (2) לקודד מקורות ראשוניים רק איפה שהספר משאיר פער או ממצא צריך אישוש רשמי (למשל "מערכת הביטחון מנסחת את החלופות" — דוח מבקר/פרוטוקול); (3) לכתוב את התזה לפי נקודות שבר, כל פרק = סינון הטבלה לפי קוד ונקודה.
+- יובל: "אני רוצה שהמעבר בין איסוף המידע והכלי להגדרות שמופיעות בתזה יהיה טבעי ומהיר, ושאפשר יהיה להבין בזמן אמת את התמונה המתגבשת". → מבנה שלוש שכבות: ראיות (שורות) / תיאוריה (ספר הקודים ממופה להשערות H1–H3/alt, עמודי תווך, מדד למידה, חוזק ראיה) / טענות (ממצאים עם שורות בעד ונגד ומצב: מתגבש / מבוסס / חסר מקור רשמי). תמונה חיה: טבלת נקודות שבר × השערות/עמודים; מגמות קודים (גד מול סח); מפת שחיקת עמודי תווך מחושבת; רשימת ממצאים; רשימת פערים אוטומטית. כל פרק בתזה = קבוצת ממצאים; הערות השוליים נלקחות מהשורות. צעד ראשון: מיפוי 73 הקודים להשערות ולעמודים — יובל: "כן".
+## מיפוי הקודים למושגי התזה (mapping-thesis-proposal.csv)
+- שכבות: אות (מה ידעה המערכת) / עיבוד (איך פירשה) / החלטה (מה נעשה) / יריב (ניצול הקונספציה) / למידה (מוצהרת מול מיושמת) / משתנה תלוי (ק1–ק4, חר) / רקע ומטא (לא נספרים כראיה).
+- ספירה ראשונית (1,349 שורות): H3 486; H1 411; alt2 305 (רובן מפריכות — מתעדות שהמידע היה קיים); alt1 184; H2 40.
+- alt2 בקצרה: הקונספציה נשמרה כי לא היה מידע איכותי וחד-משמעי שיכול להפריכה — כישלון מודיעיני ולא מלכודת תפיסתית; מתחרה ב-H1/H2/H3 (המידע היה וסונן/פורש/נדחה); כל שורה של א/המ/הכ/עצ מחלישה אותו.
+- תיקון של יובל (חשוב): "הט לא מחליש אותו בשום צורה. הוא בעיקר טקטי. כמות האינפורמציה הפומבית והמודיעינית שהייתה זמינה לגבי הכוונות האמיתיות של החמאס היא אינסופית. בשום שלב אי אפשר היה להבין מהחמאס שהמלחמה שלהם היא על נושאים כלכליים. הנייה גם הזכיר את זה במפורש. ב'מלכודת אוסלו' תראה בדיוק את אותו מנגנון עם ערפאת — כל המערכת עסוקה בלפרש את ערפאת ואת כוונותיו בצורה שעומדת בהיפוך מוחלט לדברים שאמר בגלוי אינספור פעמים". → הט מופה ל-H1 מאשש (ההטעיה הצליחה רק משום שנשענה על ק4 — חמאס הציג את מה שישראל רצתה לראות). המלצה: להגדיר alt2 במפורש ברמת הכוונות, כך שכשל בהתרעה טקטית (תזמון 7.10) לא ייחשב ראיה בעדו.
+- ערפאת → חמאס: אם אותו מנגנון של פרשנות הפוכה להצהרות גלויות מופיע מול שניהם — המנגנון שייך לישראל ולא ליריב; תומך ברעיון המעבר הבין-דורי. ייבדק בקידוד "מלכודת אוסלו".
+- H2 (קהילת הערכה הומוגנית — גיוס/קידום, חשיבת יחד, תיוג מבקרים): רק 40 שורות — הפער הראייתי הגדול. יובל: "נשאיר אותה בינתיים כפי שהיא... במקרה הכי גרוע זו תהיה ראיה נסיבתית — העובדה שיש שם מאה אחוז הסכמה בין כולם כל הזמן (כל ראשי השב"כ, כל ראשי אמ"ן, כל הרמטכ"לים) היא רחוקה מלהיות סטטיסטית".
+- H3 מורחבת (אומץ): "אינטרס ארגוני ושליטה במסגור החלופות" — בית תיאורטי לממצא המרכזי ולרעיון הנשא הארגוני. דיוק של יובל: "מערכת הביטחון בעיקר העדיפה את ק4, והפתרון הטכנולוגי נועד לשרת את ק4" (פט, מכ — "משרת את ק4"). לא צריך להתייעץ עם רטיג כרגע.
+- דוח מבקר המדינה על קבלת ההחלטות בקבינט (צוק איתן, 2017) — תומך ישירות בממצא ובהרחבת H3 מזמן אמת (2015): אהרונוביץ' — קשה לשרים להחליט אחרת מצה"ל "בשל אופן הצגת החלופות ע"י צה"ל שמוכוונות לחלופה הרצויה מבחינתם"; בנט, ארדן ולפיד אמרו דברים דומים. הומלץ כמסמך הראשון לקידוד בכלי החדש.
+- דרישות לכלי שעלו (בקצרה): גמישות (ספר קודים כנתון; קוד/מיפוי חדש חל על הקיים; תיוג לאחור מוצע); גישה מהירה לקודים ומשמעותם; קידוד תוכן מקוון; ספרים מצולמים באותה שיטה (כולל למידת כתב היד); רשימת קריאה בתוך הכלי + "הצע לי תוכן" + הוספה ידנית; גיבוי.
+
+## אחרי בניית הכלי — מה סוכם על המשך העבודה
+- "מלכודת אוסלו": אפשרי לקודד מ-PDF, פרק אחר פרק; השורות נכנסות לכלי כ"ממתין לאישור". יחכה לאישור של יובל.
+- יובל: "חלק מהבעיה שלי היא שתוכן השיחות שלנו לא עובר וכך גם רעיונות שדיברתי איתך עליהם בזמן אמת, וזה בעייתי בצורה בלתי רגילה". → הוחלט על יומן תזה חי בידע של הפרויקט (הקובץ הזה), שמתעדכן בסוף כל שיחה.
+
+## החלטות פתוחות (נכון ל-7 בדצמבר 2026)
+- להוסיף את ההערה "ניצול הקונספציה בידי היריב" ל-10 השורות שסומנו?
+- תיוג לאחור: יל בשורות 225, 239, 286; זי בשורות 550, 589; הט בעמ' 589 ו-597.
+- H2 — נשארת בינתיים; לחפש מקורות על גיוס וקידום בקהילת ההערכה, או להסתפק בראיה הנסיבתית (הסכמה של 100%).
+- המסמך הראשון לקידוד בכלי: דוח מבקר המדינה על קבלת ההחלטות בקבינט בצוק איתן.
+
 </script>
 </body>
 </html>
