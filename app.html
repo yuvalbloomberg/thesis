@@ -10,7 +10,7 @@
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{min-height:100%}
 body{font-family:-apple-system,"Segoe UI",Heebo,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -77,7 +77,7 @@ table.g td.n{cursor:pointer}
 #reader .pgno{font-size:12px;color:var(--hi);border-top:1px dashed var(--bd);margin:14px 0 6px;padding-top:4px}
 #reader[dir=ltr]{text-align:left}
 #selBar{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:none}
-#selBar.on{display:block}
+#selBar.on{display:flex;gap:8px;white-space:nowrap}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:.92}
 .tabs2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -110,13 +110,13 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
   <button data-v="more" onclick="go('more')"><span class="i">⋯</span>עוד</button>
 </nav>
 <main id="main"></main>
-<div id="selBar"><button class="btn g" onclick="codeSelection()">קודד את הקטע המסומן</button></div>
+<div id="selBar" onmousedown="event.preventDefault()"><button class="btn g" onclick="codeSelection()">קודד את הקטע המסומן</button> <button class="btn" onclick="markQ()">סמן ? (Claude יציע קודים)</button></div>
 <div class="modal" id="m1"><div class="sheet" id="m1s"></div></div>
 <div class="modal" id="m2"><div class="sheet" id="m2s"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.2';
+const VER='v1.3';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -159,12 +159,13 @@ async function api(path,body,opt){
 }
 // write queue (survives offline / reload)
 let Q=JSON.parse(localStorage.getItem('tc_queue')||'[]'),flushing=false;
-function saveQ(){localStorage.setItem('tc_queue',JSON.stringify(Q));syncLabel()}
-function syncLabel(){$('sync').textContent=Q.length?`⏳ ${Q.length} ממתינים לשמירה`:(navigator.onLine?'✓ נשמר':'לא מחובר')}
+let SYNCERR='';
+function saveQ(){try{localStorage.setItem('tc_queue',JSON.stringify(Q))}catch(e){SYNCERR='אין מקום בזיכרון הדפדפן לתור השמירה ('+e.name+')'}syncLabel()}
+function syncLabel(){const e=$('sync');e.textContent=SYNCERR&&Q.length?`⚠ ${Q.length} לא נשמרו: ${SYNCERR} · לחץ לנסות שוב`:Q.length?`⏳ ${Q.length} ממתינים לשמירה`:(navigator.onLine?'✓ נשמר':'לא מחובר');e.style.cursor=Q.length?'pointer':'';e.onclick=Q.length?()=>{SYNCERR='';syncLabel();flush()}:null}
 async function flush(){
   if(flushing||!Q.length)return;flushing=true;
-  try{while(Q.length){const op=Q[0];await api(op.path,op.body);Q.shift();saveQ()}}
-  catch(e){console.warn(e);setTimeout(flush,8000)}
+  try{while(Q.length){const op=Q[0];await api(op.path,op.body);Q.shift();SYNCERR='';saveQ()}}
+  catch(e){console.warn(e);if(SYNCERR!==e.message)toast('השמירה לשרת נכשלה: '+e.message,5000);SYNCERR=e.message;setTimeout(flush,8000)}
   flushing=false;syncLabel();cacheAll();
 }
 window.addEventListener('online',flush);
@@ -310,8 +311,8 @@ function drawEditor(){
   modal(1,`<div class="hd"><h2>${r._isNew?'שורה חדשה':'שורה #'+(r.num||'')}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
   ${r.status==='pending'?`<div class="sug">שורה שממתינה לאישור. בדוק את הקודים ואת התמלול, ואז אשר.${r.aiUncertain&&r.aiUncertain.length?`<br><b>סימונים לא ודאיים:</b> ${r.aiUncertain.map(u=>esc(`"${u.raw}" — אולי ${(u.options||[]).map(cName).join(' / ')}`)).join('; ')}`:''}</div>`:''}
   <div class="lbl">קודים</div><div id="erCodes">${(r.codes||[]).map((c,i)=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(cName(c))}<button class="x" onclick="ER.codes.splice(${i},1);drawEditor()">✕</button></span>`).join('')}<button class="btn s" style="padding:3px 10px" onclick="openPicker(c=>{if(!ER.codes.includes(c))ER.codes.push(c);drawEditor()},{single:true})">+ קוד</button>
-  <button class="btn t" onclick="aiSuggestCodes()">✨ הצע קודים</button></div><div id="erSug"></div>
-  ${sCodes.map(c=>`<div class="card" style="margin-top:8px"><b class="sm">${esc(cName(c))}</b>${CODE[c].struct.map(f=>`<div class="lbl">${esc(f)}</div><input type="text" value="${esc(((r.struct||{})[c]||{})[f]||'')}" oninput="(ER.struct[${JSON.stringify(c)}]=ER.struct[${JSON.stringify(c)}]||{})[${JSON.stringify(f)}]=this.value">`).join('')}</div>`).join('')}
+  <button class="btn t" onclick="aiSuggestCodes()">✨ הצע קודים</button></div><div id="erSug">${(r.sugg||[]).length?`<div class="sug"><b>הצעה (לא אומצה):</b>${r.sugg.filter(x=>CODE[x.code]&&!(r.codes||[]).includes(x.code)).map(x=>`<div style="margin-top:4px"><button class="chip c" onclick="adoptSug('${esc(x.code)}')">+ ${esc(cName(x.code))}</button> <span class="xs">${esc(x.why||'')}</span></div>`).join('')}</div>`:''}</div>
+  ${sCodes.map(c=>`<div class="card" style="margin-top:8px"><b class="sm">${esc(cName(c))}</b>${CODE[c].struct.map(f=>`<div class="lbl">${esc(f)}</div><input type="text" value="${esc(((r.struct||{})[c]||{})[f]||'')}" oninput="ER.struct=ER.struct||{};(ER.struct[${esc(JSON.stringify(c))}]=ER.struct[${esc(JSON.stringify(c))}]||{})[${esc(JSON.stringify(f))}]=this.value">`).join('')}</div>`).join('')}
   <div class="lbl">טקסט ${r.textType==='summary'?'(סיכום שלי)':'(ציטוט מדויק)'}</div><textarea rows="7" oninput="ER.text=this.value">${esc(r.text)}</textarea>
   <div class="row" style="margin-top:4px"><label class="sm"><input type="checkbox" ${r.textType==='summary'?'checked':''} onchange="ER.textType=this.checked?'summary':'quote';drawEditor()"> זה סיכום שלי ולא ציטוט</label></div>
   <div class="row"><div class="grow"><div class="lbl">מסמך</div><select onchange="ER.doc=this.value">${S.docs.map(d=>`<option value="${d.id}"${r.doc===d.id?' selected':''}>${esc(docShort(d.id))}</option>`).join('')}</select></div>
@@ -326,12 +327,14 @@ function drawEditor(){
   ${r.rawMarks?`<div class="xs mu" style="margin-top:8px">הסימון המקורי בטבלה: ${esc(r.rawMarks)}</div>`:''}
   <div class="row" style="margin-top:14px">${r.status==='pending'?'<button class="btn g" onclick="saveRow(true)">✓ אשר ושמור</button>':''}<button class="btn" onclick="saveRow(false)">שמור</button>${r._isNew?'':'<button class="btn d" onclick="deleteRow()">מחק</button>'}</div>`);
 }
-function saveRow(approve){
+function saveRow(approve){try{saveRow0(approve)}catch(e){console.error(e);toast('השמירה נכשלה: '+e.message,6000)}}
+function saveRow0(approve){
   const r=ER;delete r._isNew;
   if(approve){r.status='approved';learnHints(r)}
   r.updated=Date.now();
   put('rows',r,approve?'אישור שורה':'עריכת שורה');closeM(1);toast('נשמר');rerender();
 }
+function adoptSug(c){if(!ER.codes.includes(c))ER.codes.push(c);ER.codes=ER.codes.filter(x=>x!=='?');ER.note=(ER.note?ER.note+' ':'')+'אומץ: '+c+'.';drawEditor()}
 function deleteRow(){if(!confirm('למחוק את השורה?'))return;del('rows',[ER.id]);closeM(1);rerender()}
 function rerender(){if(VIEW==='rows')drawRows();else if(VIEW==='code'&&RD&&$('reader')){const y=window.scrollY;vCode();window.scrollTo(0,y)}else render()}
 function learnHints(r){
@@ -413,7 +416,7 @@ function vCode(){
    <div class="row" style="margin-top:10px"><label class="btn"><input type="file" id="phFiles" accept="image/*" multiple style="display:none" onchange="photoRun(this.files)">צלם / בחר תמונות</label><span class="xs mu">אפשר כמה עמודים יחד, כולל עמודי הערות השוליים</span></div>
    <div id="phStatus" class="sm" style="margin-top:8px"></div></div>`:`<div class="card"><h2>קריאה מקוונת</h2>
    <div class="row"><input type="url" id="rdUrl" class="grow" placeholder="הדבק קישור לכתבה, לדוח או לקובץ PDF" value="${esc(RD&&RD.url||'')}"><button class="btn" onclick="openUrl($('rdUrl').value)">פתח</button></div>
-   <div class="row" style="margin-top:6px"><label class="btn s"><input type="file" accept="application/pdf" style="display:none" onchange="openPdfFile(this.files[0])">קובץ PDF מהמכשיר</label><button class="btn s" onclick="pasteText()">הדבק טקסט</button></div>
+   <div class="row" style="margin-top:6px"><label class="btn s"><input type="file" accept="application/pdf" style="display:none" onchange="openPdfFile(this.files[0])">קובץ PDF מהמכשיר</label><button class="btn s" onclick="pasteText()">הדבק טקסט</button><button class="btn s" onclick="shotOpen()">צילומי מסך מספר (כותר)</button></div>
    <div id="rdStatus" class="sm" style="margin-top:6px"></div></div>
   <div id="rdWrap"></div>`}`;
   if(CSUB==='online'&&RD&&RD.html)showReader();
@@ -593,6 +596,7 @@ function showReader(){
   const n=S.rows.filter(r=>r.doc===RD.doc).length;
   const pos=+localStorage.getItem('tc_pos_'+RD.doc)||0;
   w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b dir="auto">${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · הקטעים שקודדו מסומנים בצהוב · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="closeReader()">סגור</button></div>
+  <div class="row" style="margin-top:6px">${(()=>{const q=S.rows.filter(r=>r.doc===RD.doc&&(r.codes||[]).includes('?')&&!(r.sugg||[]).length).length;return q?`<button class="btn" onclick="suggestQ()">✨ הצע קודים ל-${q} קטעים שסומנו ?</button>`:''})()}${n?'<button class="btn" onclick="reviewDoc()">🔍 ביקורת Claude על הקידוד</button>':''}<button class="btn s" onclick="shotOpen()">+ צילומי מסך</button></div>
   <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
   markCoded();saveRD();
 }
@@ -636,6 +640,101 @@ function codeSelection(){
   const d=byId('docs',RD.doc)||{};
   $('selBar').classList.remove('on');
   editRow(null,newRow({doc:RD.doc,page,text,sourceRef:[d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', '),textType:'quote'}));
+}
+// ───────────── "?" marking, Claude suggestions and review ─────────────
+function rdSourceRef(){const d=byId('docs',RD.doc)||{};return [d.title,d.publisher,RD.date?RD.date.slice(0,10):'',d.url].filter(Boolean).join(', ')}
+function markQ(){
+  if(!LASTSEL||!LASTSEL.text||!RD)return;
+  const r=newRow({doc:RD.doc,page:LASTSEL.page,text:LASTSEL.text,codes:['?'],status:'pending',sourceRef:rdSourceRef(),textType:'quote',note:'סומן ? — ממתין להצעת קודים.'});
+  try{put('rows',r,'סימון ?')}catch(e){toast('השמירה נכשלה: '+e.message,6000);return}
+  $('selBar').classList.remove('on');document.getSelection().removeAllRanges();toast('סומן ?');rerender();
+}
+async function suggestQ(){
+  const rows=S.rows.filter(r=>r.doc===RD.doc&&(r.codes||[]).includes('?')&&!(r.sugg||[]).length);if(!rows.length)return;
+  const d=byId('docs',RD.doc)||{};let done=0;
+  for(let i=0;i<rows.length;i+=10){
+    const part=rows.slice(i,i+10);toast(`מציע קודים ${i+1}–${i+part.length} מתוך ${rows.length}...`,60000);
+    try{
+      const t=await claude([{type:'text',text:`אתה עוזר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהמסמך: ${d.title||''}\n\nהחוקר סימן את הקטעים הבאים בסימן שאלה. לכל קטע הצע עד 4 קודים מתוך ספר הקודים בלבד, ולכל קוד נימוק קצר בעברית שנשען על מילים מהקטע. אם אף קוד לא מתאים, החזר רשימה ריקה ונמק ב-why של פריט עם code "".\n\n${part.map(r=>`[${r.num}] """${r.text}"""`).join('\n\n')}\n\nהחזר JSON בלבד: {"items":[{"num":0,"codes":[{"code":"","why":""}],"stress":null}]}`}],4000);
+      const j=parseJ(t);const upd=[];
+      (j.items||[]).forEach(x=>{const r=part.find(y=>y.num==x.num);if(!r)return;const c=(x.codes||[]).filter(k=>CODE[k.code]);
+        r.sugg=c.length?c:[{code:'',why:((x.codes||[])[0]||{}).why||'לא נמצא קוד מתאים'}];
+        r.note=(r.note?r.note+' ':'')+'הצעה (לא אומצה): '+(c.length?c.map(k=>k.code).join(', '):'אין קוד מתאים')+'.';
+        if(x.stress&&!r.stress)r.suggStress=+x.stress;upd.push(r)});
+      if(upd.length)put('rows',upd,'הצעות קודים ל-?');done+=upd.length;
+    }catch(e){toast('ההצעה נכשלה: '+e.message,5000);break}
+  }
+  toast(`נוספו הצעות ל-${done} קטעים. הם ממתינים לאישור שלך.`,4000);rerender();
+}
+let REV=null;
+async function reviewDoc(){
+  const ps=[...document.querySelectorAll('#reader p')];if(!ps.length)return;
+  const rows=S.rows.filter(r=>r.doc===RD.doc).sort((a,b)=>(a.num||0)-(b.num||0));
+  const last=MARKED.length?Math.max(...MARKED):ps.length-1;
+  let txt='';const lines=[];for(let i=0;i<=Math.min(ps.length-1,last+3);i++)lines.push(ps[i].textContent.trim());
+  for(let i=lines.length-1;i>=0;i--){if(txt.length+lines[i].length>60000)break;txt=lines[i]+'\n'+txt}
+  const d=byId('docs',RD.doc)||{};
+  modal(2,`<div class="hd"><h2>ביקורת Claude</h2><button class="btn t" onclick="closeM(2)">סגור</button></div><div class="sug spin">קורא את המסמך ואת ${rows.length} השורות שקודדו...</div>`);
+  try{
+    const t=await claude([{type:'text',text:`אתה מבקר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהמסמך: ${d.title||''}\n\nהטקסט של המסמך (עד המקום שבו החוקר הפסיק לקודד):\n"""\n${txt}\n"""\n\nהשורות שהחוקר קודד:\n${rows.map(r=>`#${r.num} [${(r.codes||[]).join('+')}] "${String(r.text).slice(0,700)}"${r.note?' | הערה: '+String(r.note).slice(0,200):''}`).join('\n')}\n\nהמשימה:\n1. fixes — שורות שקודדו שבהן חסר קוד או שקוד אינו מתאים. רק קודים מספר הקודים. רק כשיש לכך בסיס בטקסט.\n2. missed — קטעים בטקסט שלא קודדו וכדאי לקודד. quote חייב להיות העתקה מדויקת מילה במילה מהטקסט שלמעלה (עד 400 תווים), בלי שינוי ובלי השמטה. אל תמציא.\n3. notes — עד 3 הערות כלליות קצרות על הקידוד של המסמך.\nכתוב בעברית. החזר JSON בלבד: {"fixes":[{"num":0,"add":[],"remove":[],"why":""}],"missed":[{"quote":"","codes":[],"why":""}],"notes":[]}`}],8000,CFG.mPhoto);
+    REV=parseJ(t);REV.doc=RD.doc;REV.txt=nws(lines.join(' '));drawReview();
+  }catch(e){$('m2s').innerHTML+=`<div class="sug">הביקורת נכשלה: ${esc(e.message)}</div>`}
+}
+function drawReview(){
+  const R=REV,okQ=q=>{const k=nws(q);return k.length>10&&R.txt.includes(k.slice(0,80))&&R.txt.includes(k.slice(-60))};
+  const fx=(R.fixes||[]).map((f,i)=>{const r=S.rows.find(x=>x.doc===R.doc&&x.num==f.num);const add=(f.add||[]).filter(c=>CODE[c]),rem=(f.remove||[]).filter(c=>CODE[c]||MARKS.includes(c));if(!r||(!add.length&&!rem.length))return '';
+    return `<div class="card"><div class="sm"><b>#${f.num}</b> ${add.map(c=>`<span class="chip c">+ ${esc(cName(c))}</span>`).join('')}${rem.map(c=>`<span class="chip w">− ${esc(cName(c))}</span>`).join('')}</div><div class="xs">${esc(f.why||'')}</div><div class="row" style="margin-top:6px">${f.done?'<span class="pill ok">אומץ</span>':`<button class="btn s" onclick="applyFix(${i})">אמץ</button>`}<button class="btn t" onclick="closeM(2);editRow('${r.id}')">פתח שורה</button></div></div>`}).join('');
+  const ms=(R.missed||[]).map((m,i)=>{const ok=okQ(m.quote||'');const cs=(m.codes||[]).filter(c=>CODE[c]);
+    return `<div class="card"><div class="sm">${cs.map(c=>`<span class="chip c">${esc(cName(c))}</span>`).join('')}</div><div class="sm" dir="auto" style="margin-top:4px">"${esc(m.quote)}"</div><div class="xs">${esc(m.why||'')}</div><div class="row" style="margin-top:6px">${m.done?'<span class="pill ok">נוסף לאישור</span>':ok?`<button class="btn s" onclick="addMissed(${i})">הוסף כשורה לאישור</button><button class="btn t" onclick="jumpQuote(${i})">הראה במסמך</button>`:'<span class="pill wp">הציטוט לא נמצא במסמך כלשונו — לא ניתן להוסיף</span>'}</div></div>`}).join('');
+  modal(2,`<div class="hd"><h2>ביקורת Claude — הצעה (לא אומצה)</h2><button class="btn t" onclick="closeM(2)">סגור</button></div>
+  ${(R.notes||[]).length?`<div class="sug">${R.notes.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`:''}
+  <div class="lbl">תיקונים לשורות שקודדו</div>${fx||'<div class="xs mu">אין</div>'}
+  <div class="lbl">קטעים שלא קודדו</div>${ms||'<div class="xs mu">אין</div>'}`);
+}
+function applyFix(i){const f=REV.fixes[i];const r=JSON.parse(JSON.stringify(S.rows.find(x=>x.doc===REV.doc&&x.num==f.num)));const add=(f.add||[]).filter(c=>CODE[c]),rem=f.remove||[];
+  r.codes=(r.codes||[]).filter(c=>!rem.includes(c));add.forEach(c=>{if(!r.codes.includes(c))r.codes.push(c)});
+  r.note=(r.note?r.note+' ':'')+'אומץ (ביקורת Claude): '+[...add.map(c=>'+'+c),...rem.map(c=>'−'+c)].join(' ')+'.';r.updated=Date.now();put('rows',r,'ביקורת Claude');f.done=1;drawReview();rerender()}
+function quotePara(q){const k=nws(q).slice(0,60);return [...document.querySelectorAll('#reader p')].find(p=>nws(p.textContent).includes(k.slice(0,40)))}
+function jumpQuote(i){const p=quotePara(REV.missed[i].quote);closeM(2);if(!p)return;document.querySelectorAll('#reader p.here').forEach(x=>x.classList.remove('here'));p.classList.add('here');p.scrollIntoView({block:'center'})}
+function addMissed(i){const m=REV.missed[i];const p=quotePara(m.quote);let n=p;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;
+  const r=newRow({doc:REV.doc,page:n?n.dataset.page:'',text:m.quote,codes:(m.codes||[]).filter(c=>CODE[c]),status:'pending',sourceRef:rdSourceRef(),textType:'quote',note:'הצעה (לא אומצה) מביקורת Claude: '+(m.why||'')});
+  put('rows',r,'הצעה מביקורת');m.done=1;drawReview();rerender()}
+// ───────────── screenshots → reader ─────────────
+function shotOpen(){
+  const cur=RD&&RD.doc;
+  modal(2,`<div class="hd"><h2>צילומי מסך מספר</h2><button class="btn t" onclick="closeM(2)">סגור</button></div>
+  <div class="sm mu">צלם את המסך בספר (למשל בכותר), והדבק כאן עם Ctrl+V או בחר קבצים. Claude מתמלל את הטקסט מילה במילה, והוא נפתח בקורא כמו PDF — מסמנים וקודדים כרגיל. צילומים נוספים לאותו ספר נוספים לסוף.</div>
+  <div class="lbl">ספר</div><div class="row"><select id="shDoc" class="grow"><option value="">— ספר חדש —</option>${S.docs.map(d=>`<option value="${d.id}"${d.id===cur?' selected':''}>${esc(docShort(d.id))}</option>`).join('')}</select></div>
+  <div class="lbl">שם הספר (אם חדש)</div><input type="text" id="shTitle" placeholder="שם הספר — מחבר">
+  <div class="lbl">מספר העמוד הראשון בצילום (לא חובה — אם לא מופיע בצילום)</div><input type="text" id="shPage" style="width:120px">
+  <div id="shotZone" tabindex="0" style="margin-top:10px;border:2px dashed var(--bd);border-radius:10px;padding:18px;text-align:center" class="sm">הדבק כאן צילום מסך (Ctrl+V)<br><label class="btn s" style="margin-top:8px"><input type="file" accept="image/*" multiple style="display:none" onchange="shotRun(this.files)">או בחר קבצים</label></div>
+  <div id="shStatus" class="sm" style="margin-top:8px"></div>`);
+  setTimeout(()=>{const z=$('shotZone');if(z)z.focus()},50);
+}
+document.addEventListener('paste',e=>{if(!$('shotZone')||!$('m2').classList.contains('open'))return;const f=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){e.preventDefault();shotRun(f)}});
+let SHOTBUSY=false;
+async function shotRun(files){
+  files=[...files];if(!files.length||SHOTBUSY)return;SHOTBUSY=true;const st=$('shStatus');
+  try{
+    let docId=$('shDoc').value;
+    if(!docId){const ti=$('shTitle').value.trim();if(!ti){toast('כתוב את שם הספר');return}const d={id:uid('d'),title:ti,authors:'',publisher:'',kind:'ספר',url:'',primary:false,notes:''};put('docs',d,'מסמך');docId=d.id;$('shDoc').innerHTML+=`<option value="${d.id}" selected>${esc(ti)}</option>`;$('shDoc').value=d.id}
+    let pg=$('shPage').value.trim();let html='',n=0;
+    for(let i=0;i<files.length;i+=3){
+      const part=files.slice(i,i+3);st.innerHTML=`<span class="spin">מתמלל צילומים ${i+1}–${i+part.length} מתוך ${files.length}...</span>`;
+      const imgs=[];for(const f of part)imgs.push(await resizeImg(f));
+      const content=imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}}));
+      content.push({type:'text',text:`בצילומי המסך עמודים מתוך ספר. תמלל את טקסט הספר מילה במילה, בדיוק כפי שהוא כתוב: בלי לתקן, בלי לקצר ובלי להשלים. מילה שאינה קריאה — כתוב [לא קריא]. אל תכלול כפתורים, תפריטים או כיתובים של אתר הקריאה. שמור את חלוקת הפסקאות. הערות שוליים — כפסקאות נפרדות בסוף העמוד, עם המספר שלהן. אם מספר העמוד מופיע בצילום — page, אחרת "". החזר JSON בלבד: {"pages":[{"page":"","paras":[""]}]}`});
+      const j=parseJ(await claude(content,12000,CFG.mPhoto));
+      (j.pages||[]).forEach(p=>{let no=String(p.page||'').trim();if(!no&&pg){no=pg}if(/^\d+$/.test(no))pg=String(+no+1);else pg='';
+        html+=`<div class="pg" data-page="${esc(no)}"><div class="pgno">${no?'עמוד '+esc(no):'צילום'}</div>${(p.paras||[]).map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;n++});
+    }
+    const prev=RD&&RD.doc===docId&&RD.html?RD:null;
+    if(!prev){const c=await idb.get('rd_'+docId);RD=c&&c.html?c:{doc:docId,url:'',html:'',dir:'rtl'}}
+    RD.html+=html;RD.dir='rtl';$('shPage').value=pg;st.innerHTML=`נוספו ${n} עמודים לקורא.`;toast(`נוספו ${n} עמודים`);
+    CSUB='online';closeM(2);if(VIEW!=='code')go('code');else vCode();
+    setTimeout(()=>{const ps=document.querySelectorAll('#reader .pg');const l=ps[ps.length-n];if(l)l.scrollIntoView({block:'start'})},200);
+  }catch(e){console.error(e);st.innerHTML=`<div class="sug">התמלול נכשל: ${esc(e.message)}</div>`}
+  finally{SHOTBUSY=false}
 }
 // ═════════════ READING LIST ═════════════
 let SF={q:'',stress:'',status:'',origin:'',type:'',lim:60,sort:'score'};
