@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="קידוד תזה">
 <meta name="theme-color" content="#1a3a5c">
-<title>קידוד תזה — v1.0</title>
+<title>קידוד תזה — v1.1</title>
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -96,8 +96,8 @@ table.g td.n{cursor:pointer}
 <header><h1>קידוד תזה</h1><span id="sync"></span><button id="codesBtn" onclick="openPicker(null)">קודים</button></header>
 <nav id="nav">
   <button data-v="dash" onclick="go('dash')"><span class="i">◎</span>תמונה</button>
-  <button data-v="rows" onclick="go('rows')"><span class="i">☰</span>שורות</button>
-  <button data-v="code" onclick="go('code')"><span class="i">＋</span>קידוד</button>
+  <button data-v="rows" onclick="go('rows')"><span class="i">☰</span>מאגר</button>
+  <button data-v="code" onclick="go('code')"><span class="i">＋</span>הוספת חומר</button>
   <button data-v="read" onclick="go('read')"><span class="i">▤</span>קריאה</button>
   <button data-v="more" onclick="go('more')"><span class="i">⋯</span>עוד</button>
 </nav>
@@ -108,7 +108,7 @@ table.g td.n{cursor:pointer}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.0';
+const VER='v1.1';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -392,21 +392,23 @@ async function aiSuggestCodes(){
 }
 // ═════════════ CODING (photos / online / manual / pending) ═════════════
 let RD=null; // current reader {doc, mode}
+let CSUB='online';
 function vCode(){
   const pend=S.rows.filter(r=>r.status==='pending');
+  const books=S.docs.filter(d=>d.kind==='ספר');
   $('main').innerHTML=`
   ${pend.length?`<div class="card"><div class="row"><h2 class="grow">ממתינות לאישור (${pend.length})</h2><button class="btn g" onclick="approveAllPending()">אשר את כולן</button></div>${pend.slice(0,80).map(rowCard).join('')}</div>`:''}
-  <div class="card"><h2>צילום עמודים מסומנים</h2>
-   <div class="lbl">מסמך</div><div class="row"><select id="phDoc" class="grow">${S.docs.map(d=>`<option value="${d.id}">${esc(docShort(d.id))}</option>`).join('')}</select><button class="btn s" onclick="editDoc(null)">+ ספר חדש</button></div>
+  <div class="tabs2"><button class="chip ${CSUB==='online'?'on':''}" onclick="CSUB='online';vCode()">קריאה מקוונת</button><button class="chip ${CSUB==='photo'?'on':''}" onclick="CSUB='photo';vCode()">צילום עמודים מספר</button><button class="chip" onclick="editRow(null,newRow({doc:(RD&&RD.doc)||(S.docs[0]||{}).id}))">שורה ידנית</button></div>
+  ${CSUB==='photo'?`<div class="card"><h2>צילום עמודים מסומנים</h2>
+   <div class="lbl">לאיזה ספר שייכים העמודים</div><div class="row"><select id="phDoc" class="grow">${books.map(d=>`<option value="${d.id}">${esc(docShort(d.id))}</option>`).join('')}</select><button class="btn s" onclick="editDoc(null,()=>vCode())">+ ספר חדש</button></div>
    <div class="lbl">פרק (לא חובה)</div><input type="text" id="phCh" placeholder="למשל: פרק 35 — ...">
    <div class="row" style="margin-top:10px"><label class="btn"><input type="file" id="phFiles" accept="image/*" multiple style="display:none" onchange="photoRun(this.files)">צלם / בחר תמונות</label><span class="xs mu">אפשר כמה עמודים יחד, כולל עמודי הערות השוליים</span></div>
-   <div id="phStatus" class="sm" style="margin-top:8px"></div></div>
-  <div class="card"><h2>קריאה מקוונת</h2>
+   <div id="phStatus" class="sm" style="margin-top:8px"></div></div>`:`<div class="card"><h2>קריאה מקוונת</h2>
    <div class="row"><input type="url" id="rdUrl" class="grow" placeholder="הדבק קישור לכתבה, לדוח או לקובץ PDF" value="${esc(RD&&RD.url||'')}"><button class="btn" onclick="openUrl($('rdUrl').value)">פתח</button></div>
-   <div class="row" style="margin-top:6px"><label class="btn s"><input type="file" accept="application/pdf" style="display:none" onchange="openPdfFile(this.files[0])">קובץ PDF מהמכשיר</label><button class="btn s" onclick="pasteText()">הדבק טקסט</button><button class="btn s" onclick="editRow(null,newRow({doc:(S.docs[0]||{}).id}))">שורה ידנית</button></div>
+   <div class="row" style="margin-top:6px"><label class="btn s"><input type="file" accept="application/pdf" style="display:none" onchange="openPdfFile(this.files[0])">קובץ PDF מהמכשיר</label><button class="btn s" onclick="pasteText()">הדבק טקסט</button></div>
    <div id="rdStatus" class="sm" style="margin-top:6px"></div></div>
-  <div id="rdWrap"></div>`;
-  if(RD&&RD.html)showReader();
+  <div id="rdWrap"></div>`}`;
+  if(CSUB==='online'&&RD&&RD.html)showReader();
 }
 function approveAllPending(){const p=S.rows.filter(r=>r.status==='pending');if(!confirm(`לאשר ${p.length} שורות כפי שהן?`))return;p.forEach(r=>{r.status='approved';delete r.aiCodes});put('rows',p,'אישור גורף');render()}
 // ── photos ──
@@ -486,17 +488,19 @@ function docForUrl(url,title,kind){
   if(!d){d={id:uid('d'),title:title||url,authors:'',publisher:'',kind:kind||'כתבה',url,primary:kind==='דוח',notes:''};put('docs',d,'מסמך מקוון')}
   return d;
 }
-async function openUrl(url){
+async function openUrl(url,knownTitle){
   url=String(url||'').trim();if(!/^https?:\/\//i.test(url)){toast('קישור לא תקין');return}
+  CSUB='online';if(VIEW!=='code')go('code');else if(!$('rdUrl'))vCode();
+  $('rdUrl').value=url;RD=null;$('rdWrap').innerHTML='';
   const st=$('rdStatus');st.innerHTML='<span class="spin">טוען...</span>';
   try{
     const r=await api('/api/raw?url='+encodeURIComponent(url),null,{raw:true});
     if(!r.ok)throw new Error('האתר החזיר שגיאה '+r.status+' — אפשר להדביק את הטקסט ידנית');
     const ct=r.headers.get('content-type')||'';
-    if(/pdf/i.test(ct)||/\.pdf($|\?)/i.test(url)){await openPdfBuf(await r.arrayBuffer(),url);return}
+    if(/pdf/i.test(ct)||/\.pdf($|\?)/i.test(url)){await openPdfBuf(await r.arrayBuffer(),url,'',knownTitle);return}
     const html=await r.text();
     const dd=new DOMParser().parseFromString(html,'text/html');
-    const title=(dd.querySelector('meta[property="og:title"]')||{}).content||(dd.title||'').trim()||url;
+    const title=knownTitle||(dd.querySelector('meta[property="og:title"]')||{}).content||(dd.title||'').trim()||url;
     dd.querySelectorAll('script,style,nav,footer,header,aside,form,iframe,noscript,svg,button').forEach(n=>n.remove());
     const root=dd.querySelector('article')||dd.querySelector('main')||dd.body;
     const blocks=[...root.querySelectorAll('h1,h2,h3,h4,p,li,blockquote')].map(n=>n.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>1);
@@ -510,23 +514,52 @@ async function openUrl(url){
 }
 let pdfLib=null;
 async function loadPdfJs(){if(pdfLib)return pdfLib;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=()=>rej(new Error('לא ניתן לטעון את רכיב ה-PDF'));document.head.appendChild(s)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdfLib=window.pdfjsLib;return pdfLib}
-async function openPdfFile(f){if(!f)return;$('rdStatus').innerHTML='<span class="spin">קורא את הקובץ...</span>';await openPdfBuf(await f.arrayBuffer(),'',f.name)}
-async function openPdfBuf(buf,url,fname){
+async function openPdfFile(f){if(!f)return;$('rdStatus').innerHTML='<span class="spin">קורא את הקובץ...</span>';await openPdfBuf(await f.arrayBuffer(),'',f.name.replace(/\.pdf$/i,''))}
+// PDF text: rebuild lines and add the spaces that many Hebrew PDFs omit
+function pdfParas(tc){
+  const lines=[];let cur=null;
+  tc.items.forEach(it=>{
+    if(typeof it.str!=='string')return;
+    const tr=it.transform,x=tr[4],y=tr[5],w=it.width||0,fs=Math.hypot(tr[2],tr[3])||it.height||10;
+    if(!cur||Math.abs(y-cur.y)>fs*0.5){cur={y,fs,t:'',px:null,pw:0};lines.push(cur)}
+    if(it.str){
+      if(cur.px!==null&&cur.t&&!/\s$/.test(cur.t)&&!/^\s/.test(it.str)){
+        const g=Math.min(Math.abs(cur.px-(x+w)),Math.abs(x-(cur.px+cur.pw)));
+        if(g>fs*0.15)cur.t+=' ';
+      }
+      cur.t+=it.str;cur.px=x;cur.pw=w;cur.fs=Math.max(cur.fs,fs);
+    }
+  });
+  const L=lines.map(l=>({t:l.t.replace(/\s+/g,' ').trim(),y:l.y,fs:l.fs})).filter(l=>l.t);
+  const paras=[];let para='';
+  for(let i=0;i<L.length;i++){
+    para+=(para?' ':'')+L[i].t;const nx=L[i+1];
+    if(!nx||Math.abs(L[i].y-nx.y)>Math.max(L[i].fs,nx.fs)*1.75||Math.abs(L[i].fs-nx.fs)>1.5){paras.push(para);para=''}
+  }
+  return paras;
+}
+function pdfTitleFromParas(ps){let t='';for(const x of ps){t+=(t?' ':'')+x;if(t.length>=20)break}return t.slice(0,180)}
+async function pdfTitleFromBuf(buf){
+  const L=await loadPdfJs();const pdf=await L.getDocument({data:buf}).promise;
+  let t='';try{const m=await pdf.getMetadata();t=String((m.info||{}).Title||'').trim()}catch(e){}
+  if(!t||!/[֐-׿]/.test(t)||/\.(pdf|docx?)$/i.test(t)){const ps=pdfParas(await (await pdf.getPage(1)).getTextContent());t=pdfTitleFromParas(ps)}
+  return t;
+}
+async function openPdfBuf(buf,url,fname,knownTitle){
   const st=$('rdStatus');
   try{
-    const L=await loadPdfJs();const pdf=await L.getDocument({data:buf}).promise;
-    let html='';
+    const L=await loadPdfJs();const pdf=await L.getDocument({data:buf.slice(0)}).promise;
+    let html='',first=[];
     for(let p=1;p<=pdf.numPages;p++){
       st.innerHTML=`<span class="spin">מחלץ טקסט מעמוד ${p} מתוך ${pdf.numPages}...</span>`;
-      const tc=await (await pdf.getPage(p)).getTextContent();
-      let lines=[],cur='',lastY=null,gap=[];
-      tc.items.forEach(it=>{const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){lines.push({t:cur,y:lastY});cur=''}cur+=it.str;lastY=y});
-      if(cur)lines.push({t:cur,y:lastY});
-      const paras=[];let para='';for(let i=0;i<lines.length;i++){const l=lines[i].t.trim();if(!l){if(para)paras.push(para),para='';continue}para+=(para?' ':'')+l;const nx=lines[i+1];if(!nx||Math.abs(lines[i].y-nx.y)>18){paras.push(para);para=''}}
+      const paras=pdfParas(await (await pdf.getPage(p)).getTextContent());
+      if(p===1)first=paras;
       html+=`<div class="pg" data-page="${p}"><div class="pgno">עמוד ${p}</div>${paras.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;
     }
-    const title=fname||url.split('/').pop()||'PDF';
-    const doc=url?docForUrl(url,decodeURIComponent(title),'דוח'):(()=>{const d={id:uid('d'),title:fname,authors:'',publisher:'',kind:'דוח',url:'',primary:true,notes:''};put('docs',d,'מסמך');return d})();
+    let title=knownTitle||'';
+    if(!title){try{const m=await pdf.getMetadata();const t=String((m.info||{}).Title||'').trim();if(t&&/[֐-׿]/.test(t)&&!/\.(pdf|docx?)$/i.test(t))title=t}catch(e){}}
+    if(!title)title=pdfTitleFromParas(first)||fname||decodeURIComponent(url.split('/').pop())||'PDF';
+    const doc=url?docForUrl(url,title,'דוח'):(()=>{const d={id:uid('d'),title,authors:'',publisher:'',kind:'דוח',url:'',primary:true,notes:''};put('docs',d,'מסמך');return d})();
     RD={url,doc:doc.id,html,pdf:true,dir:'rtl'};st.innerHTML=`<span class="xs mu">${pdf.numPages} עמודים. מספרי העמודים הם של קובץ ה-PDF — בדוק מול מספור המסמך.</span>`;showReader();
   }catch(e){st.innerHTML=`<div class="sug">קריאת ה-PDF נכשלה: ${esc(e.message)}</div>`}
 }
@@ -544,7 +577,7 @@ function showReader(){
   const d=byId('docs',RD.doc)||{};
   const w=$('rdWrap');if(!w)return;
   const n=S.rows.filter(r=>r.doc===RD.doc).length;
-  w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b>${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="RD=null;$('rdWrap').innerHTML=''">סגור</button></div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
+  w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b dir="auto">${esc(d.title||'')}</b><div class="xs mu">${n} שורות קודדו מהמסמך הזה · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="RD=null;$('rdWrap').innerHTML=''">סגור</button></div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
 }
 document.addEventListener('selectionchange',()=>{
   const s=document.getSelection();const rd=$('reader');
@@ -587,7 +620,7 @@ function srcCard(s){
   const hl=(s.highlights||[]).length;
   return `<div class="rc"><div class="meta"><span class="pill ${s.status==='קודד'?'ok':s.status==='בקריאה'||s.status==='לקרוא'?'wp':''}" onclick="event.stopPropagation();cycleSrc('${s.id}')" title="לחיצה מחליפה מצב">${esc(s.status)}</span>${s.priority==='גבוהה'?'<span class="pill hi">עדיפות גבוהה</span>':''}<span>${esc(s.type)}</span><span>${esc(stressShort(s.stress))}</span><span>${esc(s.origin||'')}</span>${s.date?`<span>${esc(s.date)}</span>`:''}${s.bookPages?`<span>תיק עזה עמ' ${esc(s.bookPages)}</span>`:''}</div>
   <div class="txt" onclick="editSource('${s.id}')">${esc(s.title)}</div>${s.why?`<div class="note">${esc(s.why)}</div>`:''}
-  <div class="row" style="margin-top:6px">${s.url?`<button class="btn s" onclick="go('code');setTimeout(()=>openUrl(${esc(JSON.stringify(s.url))}),50)">פתח לקידוד</button><a class="btn t" href="${esc(s.url)}" target="_blank" rel="noopener">פתח באתר ↗</a>`:`<button class="btn t" onclick="editSource('${s.id}')">+ הוסף קישור</button>`}${hl?`<button class="btn s" onclick="showHighlights('${s.id}')">${hl} קטעים שסימנת</button>`:''}</div></div>`;
+  <div class="row" style="margin-top:6px">${s.url?`<button class="btn s" onclick="openUrl(${esc(JSON.stringify(s.url))},${esc(JSON.stringify(s.title))})">קרא וקודד</button><a class="btn t" href="${esc(s.url)}" target="_blank" rel="noopener">פתח באתר ↗</a>`:`<button class="btn t" onclick="editSource('${s.id}')">+ הוסף קישור</button>`}${hl?`<button class="btn s" onclick="showHighlights('${s.id}')">${hl} קטעים שסימנת</button>`:''}</div></div>`;
 }
 function cycleSrc(id){const s=byId('sources',id);s.status=SRC_STATUS[(SRC_STATUS.indexOf(s.status)+1)%SRC_STATUS.length];put('sources',s,'מצב מקור');drawSrc()}
 function editSource(id){
@@ -606,17 +639,20 @@ function editSource(id){
 }
 async function fetchTitle(){
   const u=$('esU').value.trim();if(!u)return;
-  try{const r=await api('/api/raw?url='+encodeURIComponent(u),null,{raw:true});const ct=r.headers.get('content-type')||'';if(/pdf/i.test(ct)){_S.title=decodeURIComponent(u.split('/').pop());_S.type='דוח'}else{const dd=new DOMParser().parseFromString(await r.text(),'text/html');_S.title=((dd.querySelector('meta[property="og:title"]')||{}).content||dd.title||'').trim();_S.date=((dd.querySelector('meta[property="article:published_time"]')||{}).content||'').slice(0,10)}$('esT').value=_S.title}
+  try{const r=await api('/api/raw?url='+encodeURIComponent(u),null,{raw:true});const ct=r.headers.get('content-type')||'';if(/pdf/i.test(ct)||/\.pdf($|\?)/i.test(u)){$('esT').value='שולף כותרת מתוך הקובץ...';_S.title=await pdfTitleFromBuf(await r.arrayBuffer())||decodeURIComponent(u.split('/').pop());_S.type='דוח'}else{const dd=new DOMParser().parseFromString(await r.text(),'text/html');_S.title=((dd.querySelector('meta[property="og:title"]')||{}).content||dd.title||'').trim();_S.date=((dd.querySelector('meta[property="article:published_time"]')||{}).content||'').slice(0,10)}$('esT').value=_S.title}
   catch(e){toast('לא הצלחתי לשלוף: '+e.message)}
 }
 function saveSource(){
   const s=_S;if(!s.title.trim()&&!s.url.trim()){toast('חסרים כותרת או קישור');return}
   if(!s.title.trim())s.title=s.url;
-  const dup=S.sources.find(x=>x.id!==s.id&&((s.url&&x.url&&normUrl(x.url)===normUrl(s.url))||norm(x.title)===norm(s.title)));
-  if(dup&&!confirm(`מקור דומה כבר קיים ברשימה:\n${dup.title}\n(${dup.origin}, ${dup.status})\n\nלשמור בכל זאת?`))return;
+  const dups=S.sources.filter(x=>x.id!==s.id&&((s.url&&x.url&&normUrl(x.url)===normUrl(s.url))||titleSim(x.title,s.title)>=0.6));
+  if(dups.length&&!confirm(`ייתכן שהמקור כבר ברשימה:\n\n${dups.slice(0,4).map(d=>`• ${d.title.slice(0,120)} (${d.origin}, ${d.status})`).join('\n')}\n\nלשמור בכל זאת?`))return;
   put('sources',s,'מקור');closeM(1);if(VIEW==='read')drawSrc();toast('נשמר')
 }
 function addSource(){editSource(null)}
+const STOP=new Set(['של','על','את','עם','אל','או','גם','כי','לא','זה','בין','לפני','אחרי','the','of','and','in','on','to','a','for']);
+function titleToks(t){return new Set(norm(t).replace(/["'`.,:;()\[\]\-–—\/]/g,' ').split(/\s+/).map(w=>w.replace(/^[והבלמש](?=[\u05D0-\u05EA]{3,})/,'')).filter(w=>w.length>1&&!STOP.has(w)))}
+function titleSim(a,b){const A=titleToks(a),B=titleToks(b);if(A.size<3||B.size<3)return 0;let k=0;A.forEach(w=>{if(B.has(w))k++});return k/Math.min(A.size,B.size)}
 function showHighlights(id){
   const s=byId('sources',id);
   modal(1,`<div class="hd"><h2>קטעים שסימנת</h2><button class="btn t" onclick="closeM(1)">סגור</button></div><div class="sm mu" style="margin-bottom:8px">${esc(s.title)}</div>
