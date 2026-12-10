@@ -91,6 +91,8 @@ table.g td.n{cursor:pointer}
 .pill.ok{background:var(--grl);color:var(--gr)}
 .pill.wp{background:var(--orl);color:var(--or)}
 #reader p.cd{background:#fff6d6;border-right:3px solid #d9a400;padding:2px 8px 2px 4px;border-radius:4px}
+#reader p.cdp{border-right:3px solid #d9a400;padding:2px 8px 2px 4px}
+#reader mark.cdm{background:#ffe7a0;color:inherit;border-radius:2px;padding:0}
 #reader .cdtag{font-size:12px;margin:8px 0 2px;user-select:none;-webkit-user-select:none;cursor:pointer;color:#7a5a00}
 #reader .cdtag .chip{font-size:11px;padding:0 7px;margin:0 0 0 3px}
 #reader .pgno{user-select:none;-webkit-user-select:none}
@@ -117,7 +119,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.7';
+const VER='v1.5.8';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -302,8 +304,16 @@ function drawRows(){
 // ───────────── row editor ─────────────
 let ER=null;
 function newRow(p){return Object.assign({id:uid('r'),num:nextNum(),doc:'',page:'',chapter:'',codes:[],text:'',textType:'quote',period:'',stress:null,sourceRef:'',note:'',status:'approved',struct:{},findings:[],created:Date.now()},p||{})}
+let ERSUG=null; // suggestions from "הצע קודים" for the open row; kept until the row is closed so adopting one leaves the others
+function erSugHtml(){
+  const r=ER,has=c=>(r.codes||[]).includes(c);
+  const saved=(r.sugg||[]).filter(x=>CODE[x.code]&&!has(x.code));
+  const live=((ERSUG&&ERSUG.codes)||[]).filter(x=>CODE[x.code]&&!has(x.code)&&!saved.some(y=>y.code===x.code));
+  const all=saved.concat(live),st=ERSUG&&ERSUG.stress&&!r.stress?+ERSUG.stress:null;
+  if(!all.length&&!st)return ERSUG&&(ERSUG.codes||[]).length?'<div class="sug xs">כל הקודים שהוצעו אומצו.</div>':'';
+  return `<div class="sug"><b>הצעה (לא אומצה):</b>${all.map(x=>`<div style="margin-top:4px"><button class="chip c" onclick="adoptSug('${esc(x.code)}')">+ ${esc(cName(x.code))}</button> <span class="xs">${esc(x.why||'')}</span></div>`).join('')}${st?`<div style="margin-top:4px">נקודת שבר מוצעת: ${esc(stressName(st))} <button class="btn t" onclick="ER.stress=${st};drawEditor()">החל</button></div>`:''}</div>`}
 function editRow(id,fresh){
-  ER=JSON.parse(JSON.stringify(fresh||byId('rows',id)));if(!ER)return;
+  ERSUG=null;ER=JSON.parse(JSON.stringify(fresh||byId('rows',id)));if(!ER)return;
   ER._isNew=!!fresh;if(ER.stress==null||ER.stress===''){ER.stress=docStress(ER.doc);ER._inh=true}drawEditor();
 }
 function drawEditor(){
@@ -312,7 +322,7 @@ function drawEditor(){
   modal(1,`<div class="hd"><h2>${r._isNew?'שורה חדשה':'שורה #'+(r.num||'')}</h2><button class="btn t" onclick="closeM(1)">סגור</button></div>
   ${r.status==='pending'?`<div class="sug">שורה שממתינה לאישור. בדוק את הקודים ואת התמלול, ואז אשר.${r.aiUncertain&&r.aiUncertain.length?`<br><b>סימונים לא ודאיים:</b> ${r.aiUncertain.map(u=>esc(`"${u.raw}" — אולי ${(u.options||[]).map(cName).join(' / ')}`)).join('; ')}`:''}</div>`:''}
   <div class="lbl">קודים</div><div id="erCodes">${(r.codes||[]).map((c,i)=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(cName(c))}<button class="x" onclick="ER.codes.splice(${i},1);drawEditor()">✕</button></span>`).join('')}<button class="btn s" style="padding:3px 10px" onclick="openPicker(c=>{const i=ER.codes.indexOf(c);if(i>=0)ER.codes.splice(i,1);else ER.codes.push(c);drawEditor()},{multi:true,has:c=>ER.codes.includes(c)})">+ קוד</button>
-  <button class="btn t" onclick="aiSuggestCodes()">✨ הצע קודים</button></div><div id="erSug">${(r.sugg||[]).length?`<div class="sug"><b>הצעה (לא אומצה):</b>${r.sugg.filter(x=>CODE[x.code]&&!(r.codes||[]).includes(x.code)).map(x=>`<div style="margin-top:4px"><button class="chip c" onclick="adoptSug('${esc(x.code)}')">+ ${esc(cName(x.code))}</button> <span class="xs">${esc(x.why||'')}</span></div>`).join('')}</div>`:''}</div>
+  <button class="btn t" onclick="aiSuggestCodes()">✨ הצע קודים</button></div><div id="erSug">${erSugHtml()}</div>
   ${sCodes.map(c=>`<div class="card" style="margin-top:8px"><b class="sm">${esc(cName(c))}</b>${CODE[c].struct.map(f=>`<div class="lbl">${esc(f)}</div><input type="text" value="${esc(((r.struct||{})[c]||{})[f]||'')}" oninput="ER.struct=ER.struct||{};(ER.struct[${esc(JSON.stringify(c))}]=ER.struct[${esc(JSON.stringify(c))}]||{})[${esc(JSON.stringify(f))}]=this.value">`).join('')}</div>`).join('')}
   <div class="lbl">טקסט ${r.textType==='summary'?'(סיכום שלי)':'(ציטוט מדויק)'}</div><textarea rows="7" oninput="ER.text=this.value">${esc(r.text)}</textarea>
   <div class="row" style="margin-top:4px"><label class="sm"><input type="checkbox" ${r.textType==='summary'?'checked':''} onchange="ER.textType=this.checked?'summary':'quote';drawEditor()"> זה סיכום שלי ולא ציטוט</label></div>
@@ -428,7 +438,8 @@ async function aiSuggestCodes(){
   try{
     const t=await claude([{type:'text',text:`אתה עוזר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהקטע:\n"""${ER.text}"""\n${ER.sourceRef?'מקור: '+ER.sourceRef:''}\n\nהצע עד 5 קודים מתאימים מתוך ספר הקודים בלבד, ולכל אחד נימוק קצר בעברית מתוך הטקסט. אם רלוונטי, הצע גם נקודת שבר. החזר JSON בלבד: {"codes":[{"code":"","why":""}],"stress":null}`}],2000);
     const j=parseJ(t);
-    box.innerHTML=`<div class="sug"><b>הצעה (לא אומצה):</b>${(j.codes||[]).filter(x=>CODE[x.code]).map(x=>`<div style="margin-top:4px"><button class="chip c" onclick="if(!ER.codes.includes('${esc(x.code)}'))ER.codes.push('${esc(x.code)}');ER.note=(ER.note?ER.note+' ':'')+'אומץ: ${esc(x.code)}.';drawEditor()">+ ${esc(cName(x.code))}</button> <span class="xs">${esc(x.why)}</span></div>`).join('')}${j.stress&&!ER.stress?`<div style="margin-top:4px">נקודת שבר מוצעת: ${esc(stressName(j.stress))} <button class="btn t" onclick="ER.stress=${+j.stress};drawEditor()">החל</button></div>`:''}</div>`;
+    ERSUG={codes:(j.codes||[]).filter(x=>x&&CODE[x.code]),stress:j.stress?+j.stress:null};
+    box.innerHTML=erSugHtml()||'<div class="sug">לא הוצעו קודים מתוך ספר הקודים.</div>';
   }catch(e){box.innerHTML=`<div class="sug">ההצעה נכשלה: ${esc(e.message)}</div>`}
 }
 // ═════════════ CODING (photos / online / manual / pending) ═════════════
@@ -648,23 +659,42 @@ function markCoded(){
   MARKED=[];
   const PG=ps.map(p=>{let n=p;while(n&&!(n.dataset&&n.dataset.page))n=n.parentNode;return n?String(n.dataset.page):''});
   let PAGE='';
+  // colour only the text that was selected; whole paragraphs only when the text can't be located inside them
+  const hl=(i,j,text)=>{const k=markSpan(ps,i,Math.min(j+2,ps.length-1),text);if(k.length)k.forEach(x=>ps[x].classList.add('cdp'));else for(let x=i;x<=j;x++)ps[x].classList.add('cd')};
   const find=(k,from)=>{let first=-1;for(let i=from;i<N.length;i++)if(N[i].includes(k)){if(!PAGE||PG[i]===PAGE)return i;if(first<0)first=i}return first};
   S.rows.filter(r=>r.doc===RD.doc&&r.text).sort((a,b)=>(a.num||0)-(b.num||0)).forEach(r=>{
     const t=nws(r.text);if(t.length<12)return;PAGE=String(r.page||'').split(/[–-]/)[0].trim();
     if(r.pi!=null&&N[r.pi]!=null){const i=r.pi,j=Math.min(Math.max(r.pj||i,i),N.length-1);
       // trust the paragraph position saved at coding time when the document is unchanged, or when the text overlaps those paragraphs
       const blk=N.slice(i,j+1).join(' '),pieces=[t.slice(0,14),t.slice(-14),t.slice(Math.floor(t.length/2)-7,Math.floor(t.length/2)+7)];
-      if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){for(let k=i;k<=j;k++)ps[k].classList.add('cd');addTag(r,ps[i]);MARKED.push(j);return}}
+      if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){hl(i,j,r.text);addTag(r,ps[i]);MARKED.push(j);return}}
     let i=-1;for(const L of [40,24,14]){i=find(t.slice(0,L),0);if(i>=0)break}
     if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
     if(i<0)return;
     let j=i;for(const L of [40,24]){const e=find(t.slice(-L),i);if(e>=0){j=e;break}}
     if(j-i>25)j=i;
-    for(let k=i;k<=j;k++)ps[k].classList.add('cd');
+    hl(i,j,r.text);
     addTag(r,ps[i]);MARKED.push(j);
   });
   const b=$('rdLast');if(b)b.style.display=MARKED.length?'':'none';
 }
+// wraps the coded text inside paragraphs i..j in <mark>; returns the indexes of the paragraphs it touched ([] = not found)
+function markSpan(ps,i,j,text){
+  const key=c=>/[\p{L}\p{N}]/u.test(c)?c.toLowerCase()[0]:'';
+  const tn=[],tp=[];for(let k=i;k<=j;k++){const w=document.createTreeWalker(ps[k],NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){tn.push(n);tp.push(k)}}
+  let H='';const M=[];tn.forEach((n,ni)=>{const v=n.nodeValue;for(let o=0;o<v.length;o++){const c=key(v[o]);if(c){H+=c;M.push([ni,o])}}});
+  let T='';for(let o=0;o<String(text||'').length;o++)T+=key(text[o]);
+  if(T.length<8||!H)return [];
+  let a=H.indexOf(T),b=a>=0?a+T.length-1:-1;
+  if(a<0){for(const L of [40,24,14]){a=H.indexOf(T.slice(0,L));if(a>=0)break}
+    if(a<0){for(const L of [40,24]){const x=T.slice(-L),e=H.indexOf(x);if(e>=0){a=Math.max(0,e+x.length-T.length);break}}}
+    if(a<0)return [];
+    for(const L of [40,24,14]){const x=T.slice(-L),e=H.indexOf(x,a);if(e>=0){b=e+x.length-1;break}}
+    if(b<a||b-a>T.length*1.5+40)b=Math.min(a+T.length-1,H.length-1)}
+  const s0=M[a],s1=M[b],hit=new Set();
+  for(let ni=s0[0];ni<=s1[0];ni++){const n=tn[ni],st=ni===s0[0]?s0[1]:0,en=ni===s1[0]?s1[1]+1:n.nodeValue.length;if(en<=st||!n.nodeValue.slice(st,en).trim())continue;
+    let m=n;if(st>0)m=m.splitText(st);if(en-st<m.nodeValue.length)m.splitText(en-st);const mk=document.createElement('mark');mk.className='cdm';m.parentNode.insertBefore(mk,m);mk.appendChild(m);hit.add(tp[ni])}
+  return [...hit]}
 function addTag(r,p){const tag=document.createElement('div');tag.className='cdtag';tag.onclick=()=>editRow(r.id);
   tag.innerHTML=`#${r.num||''} ${(r.codes||[]).map(c=>`<span class="chip ${MARKS.includes(c)?'w':'c'}">${esc(c)}</span>`).join('')}${r.status==='pending'?' <span class="pill wp">ממתין</span>':''}`;p.before(tag)}
 function jumpPara(i){const ps=document.querySelectorAll('#reader p');const p=ps[Math.min(i,ps.length-1)];if(!p)return;document.querySelectorAll('#reader p.here').forEach(x=>x.classList.remove('here'));p.classList.add('here');p.scrollIntoView({block:'center'})}
@@ -819,7 +849,7 @@ function vRead(o){
   const origins=[...new Set(S.sources.map(s=>s.origin).filter(Boolean))];
   const ms=SF.stress&&SF.stress!=='none'?stressList().find(x=>String(x.n)===SF.stress):null;
   const stc={};if(ms)S.sources.filter(x=>String(x.stress)===SF.stress).forEach(x=>stc[x.status]=(stc[x.status]||0)+1);
-  $('main').innerHTML=`<div class="card"><div class="lbl" style="margin-top:0">ציוני דרך</div><div class="row">${stressList().map(x=>`<button class="chip ${SF.stress===String(x.n)?'on':''}" onclick="SF.stress=SF.stress==='${x.n}'?'':'${x.n}';SF.status='';vRead()">${x.n} · ${esc(x.years)}</button>`).join('')}</div></div>
+  $('main').innerHTML=`<div class="card"><div class="lbl" style="margin-top:0">ציוני דרך</div><div class="row">${stressList().map(x=>`<button class="chip ${SF.stress===String(x.n)?'on':''}" onclick="SF.stress=SF.stress==='${x.n}'?'':'${x.n}';SF.status='';vRead()">${x.n} ${esc(x.years)} ${esc(x.name||'')}</button>`).join('')}</div></div>
   ${ms?`<div class="card" style="border-color:var(--ac)"><div class="row"><div class="grow"><h2 style="margin:0">${esc(stressName(ms.n))}</h2><div class="xs mu">${SRC_STATUS.map(x=>`${x}: ${stc[x]||0}`).join(' · ')} · ${approved().filter(r=>effStress(r)==ms.n).length} שורות מקודדות</div></div><button class="btn" onclick="suggestSources(${ms.n})">🔎 חפש מקורות לתאריכים</button><button class="btn s" onclick="addSource();_S.stress=${ms.n}">+ מקור ידני</button></div>
   <div class="row" style="margin-top:6px">${['','לקרוא','בקריאה','לא נבדק','קודד'].map(x=>`<button class="chip ${SF.status===x?'on':''}" onclick="SF.status='${x}';vRead()">${x||'הכול'}</button>`).join('')}</div></div>`:''}
   <div class="card"><div class="row"><h2 class="grow">רשימת קריאה</h2><button class="btn" onclick="addSource()">+ מקור</button><button class="btn s" onclick="suggestSources(SF.stress&&SF.stress!=='none'?+SF.stress:null)">✨ הצע מקורות</button></div>
