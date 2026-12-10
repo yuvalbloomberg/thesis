@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="קידוד תזה">
 <meta name="theme-color" content="#1a3a5c">
-<title>קידוד תזה — v1.5.6</title>
+<title>קידוד תזה — v1.5.7</title>
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -117,7 +117,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.6';
+const VER='v1.5.7';
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -1174,6 +1174,7 @@ boot();
 <script type="application/json" id="dataImport6">{"key": "2026-12-10-atz-rows", "label": "האצלת האסטרטגיה לצבא (אצ) — 3 שורות שאושרו", "patch": [{"id": "r0715", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "r0714", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "r1307", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}]}</script>
 <script type="application/json" id="dataImport7">{"key": "2026-12-10-atz-oslo", "label": "האצלת האסטרטגיה לצבא (אצ) — 3 שורות במלכודת אוסלו", "patch": [{"id": "os0102", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "os0107", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "os0116", "mark": "אצ", "add": ["אצ"], "drop": [], "note": "אצ — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}]}</script>
 <script type="application/json" id="dataImport8">{"key": "2026-12-10-tr", "label": "קוד חדש: תמונת ראי (תר)", "codes": [{"id": "תר", "name": "תמונת ראי", "field": "לפני או תגובה", "pillar": "—", "indicator": "תפיסת היריב", "evidence": "ראיה מספיקה להשערה הראשונה כשהפרשנות נשמרת מול מעשי היריב", "usage": "צבא, מודיעין או הדרג המדיני מפרשים את כוונות היריב (אש\"ף, חמאס) כאילו הוא חושב כמו צה\"ל: מורתע, מעדיף שקט, שוקל עלות מול תועלת, \"לא מעוניין בהסלמה\". הפרשנות כמעט תמיד מייחסת ליריב את ההעדפה הישראלית שלא להילחם. במונחי ספרות המודיעין: mirror imaging (השלכת תמונת ראי). נבדל מ-ק4 (רווחה וכסף גוברים על אידיאולוגיה): תר רחב יותר וכולל גם הרתעה, העדפת שקט ושיקול \"מפוכח\". נבדל מ-חמ (הנוסחה \"חמאס מורתע\" כמסקנה): תר הוא המנגנון — ייחוס ההיגיון הישראלי ליריב. נבדל מ-על (פרשנות קבועה מול ראיות סותרות): תר מתאר את תוכן הפרשנות, על את עמידותה. לרשום: מי פירש, מה יוחס ליריב, ומה עשה היריב בפועל. מדד: תפיסת היריב (אחד משלושת מדדי המשתנה התלוי). אומץ 10 בדצמבר 2026 (יובל): \"הצבא משמש כפרשן של החמאס... והפרשנות היא תמיד כזו שמייחסת לו חשיבה רציונלית זהה לזו של צה\"ל, שהוא מעדיף לא להילחם\"", "layer": "עיבוד", "hyp": "H1", "dir": "מאשש", "hypNote": "ייחוס ההיגיון הישראלי ליריב (mirror imaging)", "struct": ["מי פירש", "מה יוחס ליריב", "מה עשה היריב בפועל"], "active": true, "sort": 159}]}</script>
+<script type="application/json" id="dataImport9">{"key": "2026-12-10-tr-rows", "label": "תמונת ראי (תר) — 6 שורות שאושרו", "patch": [{"id": "r0463", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "r0737", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "r1302", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "os0099", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "os0110", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}, {"id": "os0219", "mark": "תר", "add": ["תר"], "drop": [], "note": "תר — תיוג לאחור, אושר 10 בדצמבר 2026 (יובל)"}]}</script>
 <script type="text/plain" id="journalSeed">
 # יומן התזה — רעיונות, ממצאים והחלטות מתוך שיחה 2 (קידוד "תיק עזה", פרקים 18–34)
 עודכן: 7 בדצמבר 2026. מקור: השיחה "תזה מדעי המדינה - 2". נועד להעלאה לידע של הפרויקט, כדי שכל שיחה חדשה תתחיל מכאן.
