@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="קידוד תזה">
 <meta name="theme-color" content="#1a3a5c">
-<title>קידוד תזה — v1.5.7</title>
+<title>קידוד תזה</title>
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--sf2:#efece5;--bd:rgba(0,0,0,.12);--tx:#1a1a18;--mu:#6b6b65;--hi:#9e9e96;--ac:#1a3a5c;--acl:#e6eef7;--gr:#1a6b3c;--grl:#e9f5ee;--or:#a85400;--orl:#fdf1e2;--rd:#a32d2d;--rdl:#fbe9e9;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -119,7 +119,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.10';
+const VER='v1.5.11';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
