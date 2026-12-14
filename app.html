@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.18';document.title='קידוד תזה — '+VER;
+const VER='v1.5.19';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -849,23 +849,35 @@ function shotOpen(){
   <div id="shStatus" class="sm" style="margin-top:8px"></div>`);
   setTimeout(()=>{const z=$('shotZone');if(z)z.focus()},50);
 }
-document.addEventListener('paste',e=>{if(!$('shotZone')||!$('m2').classList.contains('open'))return;const f=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){e.preventDefault();shotRun(f)}});
+document.addEventListener('paste',e=>{if(!$('shotZone')||!$('m2').classList.contains('open'))return;const f=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){e.preventDefault();shotRun(f.slice(0,1))}});
+async function imgHash(f){try{const b=await crypto.subtle.digest('SHA-1',await f.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return f.size+':'+f.type}}
+const SHOTSEEN={};
 let SHOTBUSY=false;
 async function shotRun(files){
   files=[...files];if(!files.length||SHOTBUSY)return;SHOTBUSY=true;const st=$('shStatus');
   try{
     let docId=$('shDoc').value;
     if(!docId){const ti=$('shTitle').value.trim();if(!ti){toast('כתוב את שם הספר');return}const d={id:uid('d'),title:ti,authors:'',publisher:'',kind:'ספר',url:'',primary:false,notes:''};put('docs',d,'מסמך');docId=d.id;$('shDoc').innerHTML+=`<option value="${d.id}" selected>${esc(ti)}</option>`;$('shDoc').value=d.id}
-    let pg=$('shPage').value.trim();let html='',n=0;
+    {const hs=[],keep=[];for(const f of files){const h=await imgHash(f);if(!hs.includes(h)){hs.push(h);keep.push(f)}}files=keep;
+     const seen=SHOTSEEN[docId]=SHOTSEEN[docId]||new Set();const fresh=hs.filter(h=>!seen.has(h));
+     if(!fresh.length&&!confirm('הצילום הזה כבר הודבק למסמך הזה. להוסיף אותו שוב?'))return;
+     hs.forEach(h=>seen.add(h))}
+    let pg=$('shPage').value.trim();let html='',n=0;const DONE=[];
     for(let i=0;i<files.length;i+=3){
       const part=files.slice(i,i+3);st.innerHTML=`<span class="spin">מתמלל צילומים ${i+1}–${i+part.length} מתוך ${files.length}...</span>`;
       const imgs=[];for(const f of part)imgs.push(await resizeImg(f));
       const content=imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}}));
       content.push({type:'text',text:`בצילומי המסך עמודים מתוך ספר. תמלל את טקסט הספר מילה במילה, בדיוק כפי שהוא כתוב: בלי לתקן, בלי לקצר ובלי להשלים. מילה שאינה קריאה — כתוב [לא קריא]. אל תכלול כפתורים, תפריטים או כיתובים של אתר הקריאה. שמור את חלוקת הפסקאות. הערות שוליים — כפסקאות נפרדות בסוף העמוד, עם המספר שלהן. אם מספר העמוד מופיע בצילום — page, אחרת "". החזר JSON בלבד: {"pages":[{"page":"","paras":[""]}]}`});
       const j=parseJ(await claude(content,12000,CFG.mPhoto));
-      (j.pages||[]).forEach(p=>{let no=String(p.page||'').trim();if(!no&&pg){no=pg}if(/^\d+$/.test(no))pg=String(+no+1);else pg='';
-        html+=`<div class="pg" data-page="${esc(no)}"><div class="pgno">${no?'עמוד '+esc(no):'צילום'}</div>${(p.paras||[]).map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;n++});
+      (j.pages||[]).forEach(p=>{const paras=(p.paras||[]).filter(x=>String(x).trim());const bad=paras.filter(x=>/^\s*\[לא קריא\]\s*$/.test(x)).length;
+        const key=nws(paras.join(' ').replace(/\[לא קריא\]/g,' '));if(!key)return;
+        const dup=DONE.find(d=>d.key===key||(key.length>80&&d.key.length>80&&(d.key.includes(key.slice(20,100))||key.includes(d.key.slice(20,100)))));
+        if(dup){if(bad<dup.bad||(bad===dup.bad&&key.length>dup.key.length)){dup.paras=paras;dup.bad=bad;dup.key=key;if(!dup.no&&p.page)dup.no=String(p.page).trim()}return}
+        DONE.push({no:String(p.page||'').trim(),paras,bad,key})});
     }
+    DONE.forEach(d=>{let no=d.no;if(!no&&pg){no=pg}if(/^\d+$/.test(no))pg=String(+no+1);else pg='';
+      html+=`<div class="pg" data-page="${esc(no)}"><div class="pgno">${no?'עמוד '+esc(no):'צילום'}</div>${d.paras.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;n++});
+    if(!n){st.innerHTML='לא נמצא טקסט בצילום.';return}
     const prev=RD&&RD.doc===docId&&RD.html?RD:null;
     if(!prev){const c=await idb.get('rd_'+docId);RD=c&&c.html?c:{doc:docId,url:'',html:'',dir:'rtl'}}
     RD.html+=html;RD.dir='rtl';$('shPage').value=pg;st.innerHTML=`נוספו ${n} עמודים לקורא.`;toast(`נוספו ${n} עמודים`);
