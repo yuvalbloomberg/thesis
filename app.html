@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.20';document.title='קידוד תזה — '+VER;
+const VER='v1.5.21';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -369,12 +369,12 @@ function learnHints(r){
 // ───────────── code picker / codebook ─────────────
 let PK=null;
 const RECENT=()=>JSON.parse(localStorage.getItem('tc_recent')||'[]');
-function openPicker(cb,opt){PK={cb,opt:opt||{},q:''};drawPicker()}
+function openPicker(cb,opt){PK={cb,opt:opt||{},q:'',rec:RECENT(),t:0};drawPicker()}
 // multi mode: "בחר" toggles the code and the window stays open until "סיום"
 function pkBtn(id){const on=PK.opt.multi&&PK.opt.has&&PK.opt.has(id);return `<button class="btn s${on?' g':''}" style="padding:3px 10px" onclick="pick('${esc(id)}')">${PK.opt.multi?(on?'✓ נבחר':'+ הוסף'):'בחר'}</button>`}
 function pkSel(){if(!PK.opt.multi||!PK.opt.has)return'';const s=S.codes.filter(c=>PK.opt.has(c.id)).map(c=>c.id).concat(MARKS.filter(m=>PK.opt.has(m)));return s.length?'נבחרו: '+s.map(c=>esc(cName(c))).join(' · '):'עוד לא נבחר קוד'}
 function drawPicker(){
-  const q=norm(PK.q),rec=RECENT();
+  const q=norm(PK.q),rec=PK.rec||RECENT();
   const match=c=>!q||norm(c.id).startsWith(q)||norm(c.name).includes(q)||norm(c.usage).includes(q)||norm(c.hyp).includes(q);
   const cs=S.codes.filter(c=>c.active!==false&&match(c));
   const groups={};cs.forEach(c=>{(groups[c.layer||'אחר']=groups[c.layer||'אחר']||[]).push(c)});
@@ -389,7 +389,7 @@ function drawPicker(){
   drawPickerList();setTimeout(()=>{const i=$('pkq');if(i&&matchMedia('(min-width:900px)').matches)i.focus()},50);
 }
 function drawPickerList(){
-  const q=norm(PK.q),rec=RECENT();
+  const q=norm(PK.q),rec=PK.rec||RECENT();
   const match=c=>!q||norm(c.id).startsWith(q)||norm(c.name).includes(q)||norm(c.usage).includes(q)||norm(c.hyp).includes(q);
   const cs=S.codes.filter(c=>c.active!==false&&match(c));
   const item=c=>`<div class="ci"><span class="ab">${esc(c.id)}</span><div class="nm" onclick="this.parentNode.classList.toggle('open')">${esc(c.name)}<span class="xs mu"> ${esc(c.hyp&&c.hyp!=='—'?'· '+c.hyp:'')}</span><div class="us">${esc(c.usage)}${(c.struct||[]).length?`<br><b>שדות:</b> ${esc(c.struct.join(' · '))}`:''}</div></div>${PK.cb?pkBtn(c.id):''}</div>`;
@@ -422,9 +422,11 @@ function pkSaveNew(){
   drawPickerList();
 }
 function pick(c){
+  // the list is redrawn after each pick; a fast second click (double click, touch ghost click) used to land on the code that moved under the finger
+  if(PK.opt.multi){const now=Date.now();if(now-(PK.t||0)<450)return;PK.t=now}
   if(!MARKS.includes(c)){const r=RECENT().filter(x=>x!==c);r.unshift(c);localStorage.setItem('tc_recent',JSON.stringify(r.slice(0,12)))}
   const cb=PK.cb;
-  if(PK.opt.multi){if(cb)cb(c);const y=($('pkList')||{}).scrollTop;drawPickerList();const l=$('pkList');if(l&&y!=null)l.scrollTop=y;const e=$('pkSel');if(e)e.innerHTML=pkSel();if(MARKS.includes(c))toast((PK.opt.has(c)?'נוסף ':'הוסר ')+c);return}
+  if(PK.opt.multi){if(cb)cb(c);const y=($('pkList')||{}).scrollTop;drawPickerList();const l=$('pkList');if(l&&y!=null)l.scrollTop=y;const e=$('pkSel');if(e)e.innerHTML=pkSel();if(PK.opt.has)toast((PK.opt.has(c)?'נוסף: ':'הוסר: ')+cName(c));return}
   closeM(2);if(cb)cb(c);
 }
 // ───────────── AI ─────────────
