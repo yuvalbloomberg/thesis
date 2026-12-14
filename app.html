@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.19';document.title='קידוד תזה — '+VER;
+const VER='v1.5.20';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -702,9 +702,13 @@ function markCoded(){
     if(r.pi!=null&&N[r.pi]!=null){const i=r.pi,j=Math.min(Math.max(r.pj||i,i),N.length-1);
       // trust the paragraph position saved at coding time when the document is unchanged, or when the text overlaps those paragraphs
       const blk=N.slice(i,j+1).join(' '),pieces=[t.slice(0,14),t.slice(-14),t.slice(Math.floor(t.length/2)-7,Math.floor(t.length/2)+7)];
-      if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){hl(i,j,r.text);addTag(r,ps[i]);MARKED.push(j);return}}
+      if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){
+        // saved position: use it only if the coded text is really there (paragraphs may have been deleted or re-added since)
+        const k=markSpan(ps,i,Math.min(j+2,ps.length-1),r.text);if(k.length){k.forEach(x=>ps[x].classList.add('cdp'));addTag(r,ps[Math.min(...k)]);MARKED.push(Math.max(...k));return}}}
     let i=-1;for(const L of [40,24,14]){i=find(t.slice(0,L),0);if(i>=0)break}
     if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
+    if(i<0){// last resort: the paragraph that shares most of the coded words (a second transcription of the same page can differ in a few words)
+      const W=new Set(t.split(' ').filter(w=>w.length>2));if(W.size>=6){let best=-1,bs=0;N.forEach((n,x)=>{if(!n)return;const ws=new Set(n.split(' '));let c=0;W.forEach(w=>{if(ws.has(w))c++});const sc=c/W.size;if(sc>bs){bs=sc;best=x}});if(bs>=0.6)i=best}}
     if(i<0)return;
     let j=i;for(const L of [40,24]){const e=find(t.slice(-L),i);if(e>=0){j=e;break}}
     if(j-i>25)j=i;
