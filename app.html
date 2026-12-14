@@ -97,6 +97,11 @@ table.g td.n{cursor:pointer}
 #reader .cdtag .chip{font-size:11px;padding:0 7px;margin:0 0 0 3px}
 #reader .pgno{user-select:none;-webkit-user-select:none}
 #reader p.here{outline:2px solid var(--ac);outline-offset:3px}
+#reader.del .pg{position:relative}
+#reader .xdel{user-select:none;-webkit-user-select:none;border:1px solid #e0a0a0;background:#fff0f0;color:#b02020;border-radius:6px;font-size:12px;line-height:1.4;padding:1px 8px;cursor:pointer;margin:0 0 0 6px;vertical-align:middle}
+#reader .xdel.pgx{float:left;margin:-2px 0 0 0}
+#reader.del p{border:1px dashed #ecc;border-radius:4px;padding:2px 6px}
+#rdDelBar{position:sticky;top:0;z-index:20;background:#fff0f0;border:1px solid #e0a0a0;border-radius:8px;padding:6px 10px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .jr h2{font-size:16px;margin:14px 0 6px}.jr h3{font-size:15px;margin:12px 0 4px}.jr li{margin:0 18px 4px 0}.jr p{margin-bottom:6px}
 .jr mark{background:#ffe58a}
 details.js{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px;margin-bottom:8px}
@@ -119,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.17';document.title='קידוד תזה — '+VER;
+const VER='v1.5.18';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -645,6 +650,7 @@ async function ptOpen(){
   closeM(2);showReader();
 }
 function showReader(){
+  if(RDDEL&&RDDELDOC!==RD.doc){RDDEL=false;RDUNDO=[]}
   const d=byId('docs',RD.doc)||{};
   const w=$('rdWrap');if(!w)return;
   const n=S.rows.filter(r=>r.doc===RD.doc).length;
@@ -652,11 +658,32 @@ function showReader(){
   w.innerHTML=`<div class="card"><div class="row"><div class="grow"><b dir="auto">${esc(d.title||'')}</b> ${docBadge(RD.doc)}<div class="xs mu">${n} שורות קודדו מהמסמך הזה · הקטעים שקודדו מסומנים בצהוב · סמן קטע כדי לקודד</div></div><button class="btn s" onclick="editDoc('${RD.doc}',()=>showReader())">פרטי המסמך</button><button class="btn t" onclick="closeReader()">סגור</button></div>
   <div class="row" style="margin-top:6px">${d.done?`<span class="sm" style="color:var(--gr)">✓ סיימת לקודד את המסמך${d.doneAt?' ב-'+new Date(d.doneAt).toLocaleDateString('he-IL'):''}</span><button class="btn t" onclick="setDocDone('${RD.doc}',false);showReader()">בטל סימון</button>`:`<button class="btn" style="background:var(--gr);border-color:var(--gr)" onclick="setDocDone('${RD.doc}',true);showReader()">✓ סיימתי לקודד</button>`}</div>
   <div class="row" style="margin-top:6px"><span class="sm">נקודת שבר למסמך:</span><select id="rdStress" class="grow" style="max-width:360px${docStress()==null?';border-color:#d9922b;background:var(--orl)':''}" onchange="setDocStress(this.value)"><option value="">— בחר פעם אחת לכל המסמך —</option>${stressList().map(s=>`<option value="${s.n}"${docStress()==s.n?' selected':''}>${esc(stressName(s.n))}</option>`).join('')}</select></div>
-  <div class="row" style="margin-top:6px">${(()=>{const q=S.rows.filter(r=>r.doc===RD.doc&&(r.codes||[]).includes('?')&&!(r.sugg||[]).length).length;return q?`<button class="btn" onclick="suggestQ()">✨ הצע קודים ל-${q} קטעים שסומנו ?</button>`:''})()}${n?'<button class="btn" onclick="reviewDoc()">🔍 ביקורת Claude על הקידוד</button>':''}<button class="btn s" onclick="shotOpen()">+ צילומי מסך</button></div>
-  <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div><div id="reader" dir="${RD.dir||'rtl'}">${RD.html}</div>`;
-  markCoded();saveRD();
+  <div class="row" style="margin-top:6px">${(()=>{const q=S.rows.filter(r=>r.doc===RD.doc&&(r.codes||[]).includes('?')&&!(r.sugg||[]).length).length;return q?`<button class="btn" onclick="suggestQ()">✨ הצע קודים ל-${q} קטעים שסומנו ?</button>`:''})()}${n?'<button class="btn" onclick="reviewDoc()">🔍 ביקורת Claude על הקידוד</button>':''}<button class="btn s" onclick="shotOpen()">+ צילומי מסך</button><button class="btn s" onclick="rdDelMode(!RDDEL)">${RDDEL?'סיום מחיקה':'🗑 מחיקת קטעים'}</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div>${RDDEL?`<div id="rdDelBar"><span class="sm">מצב מחיקה: לחץ × ליד פסקה כדי למחוק אותה, או "מחק צילום" כדי למחוק קטע שלם. הקידודים עצמם לא נמחקים.</span>${RDUNDO.length?'<button class="btn s" onclick="rdUndo()">↶ בטל מחיקה אחרונה</button>':''}<button class="btn" onclick="rdDelMode(false)">סיום</button></div>`:''}<div id="reader" dir="${RD.dir||'rtl'}"${RDDEL?' class="del"':''}>${RD.html}</div>`;
+  markCoded();if(RDDEL)rdDelButtons();saveRD();
 }
-function closeReader(){RD=null;localStorage.removeItem('tc_lastdoc');$('rdWrap').innerHTML=''}
+// ───── deleting sections / paragraphs from the reader text (device copy only; coded rows in the DB are not touched) ─────
+let RDDEL=false,RDUNDO=[],RDDELDOC=null;
+function rdDelMode(on){RDDEL=!!on;RDDELDOC=RD&&RD.doc;if(!on)RDUNDO=[];const y=window.scrollY;showReader();window.scrollTo(0,y)}
+function rdDelButtons(){
+  const rd=$('reader');if(!rd)return;
+  [...rd.querySelectorAll('p')].forEach((p,i)=>{const b=document.createElement('button');b.className='xdel';b.textContent='×';b.title='מחק פסקה';b.onclick=e=>{e.stopPropagation();rdDelete('p',i)};p.prepend(b)});
+  [...rd.querySelectorAll('.pg')].forEach((g,i)=>{const b=document.createElement('button');b.className='xdel pgx';b.textContent='🗑 מחק צילום';b.onclick=e=>{e.stopPropagation();rdDelete('pg',i)};const h=g.querySelector('.pgno');(h||g).prepend(b)});
+}
+function rdDelete(kind,i){
+  if(!RD||!RD.html)return;
+  const rd=$('reader'),el=rd&&(kind==='p'?rd.querySelectorAll('p'):rd.querySelectorAll('.pg'))[i];if(!el)return;
+  const coded=kind==='p'?(el.classList.contains('cdp')||el.classList.contains('cd')):!!el.querySelector('p.cdp,p.cd');
+  const c=el.cloneNode(true);c.querySelectorAll('.xdel,.pgno,.cdtag').forEach(z=>z.remove());const prev=c.textContent.replace(/\s+/g,' ').trim().slice(0,90);
+  if(!confirm((kind==='p'?'למחוק את הפסקה?':'למחוק את כל הצילום/הקטע?')+'\n\n"'+prev+'…"'+(coded?'\n\nשים לב: יש כאן טקסט שקודד. השורה המקודדת תישאר בטבלה, רק הסימון בקורא ייעלם.':'')))return;
+  const t=document.createElement('div');t.innerHTML=RD.html;
+  const x=(kind==='p'?t.querySelectorAll('p'):t.querySelectorAll('.pg'))[i];if(!x){toast('לא נמצא, לא נמחק');return}
+  RDUNDO.push(RD.html);if(RDUNDO.length>20)RDUNDO.shift();
+  const g=x.closest('.pg');x.remove();if(g&&g!==x&&!g.querySelector('p'))g.remove();
+  RD.html=t.innerHTML;const y=window.scrollY;showReader();window.scrollTo(0,y);toast(kind==='p'?'הפסקה נמחקה':'הקטע נמחק');
+}
+function rdUndo(){if(!RDUNDO.length||!RD)return;RD.html=RDUNDO.pop();const y=window.scrollY;showReader();window.scrollTo(0,y);toast('המחיקה בוטלה')}
+function closeReader(){RD=null;RDDEL=false;RDUNDO=[];localStorage.removeItem('tc_lastdoc');$('rdWrap').innerHTML=''}
 function saveRD(){if(!RD||!RD.html)return;localStorage.setItem('tc_lastdoc',RD.doc);idb.set('rd_'+RD.doc,RD);const c=JSON.parse(localStorage.getItem('tc_rdcache')||'[]');if(!c.includes(RD.doc)){c.push(RD.doc);localStorage.setItem('tc_rdcache',JSON.stringify(c))}}
 async function openCachedDoc(id){const r=await idb.get('rd_'+id);if(!r){toast('הטקסט של המסמך לא שמור במכשיר הזה — פתח אותו שוב מהקישור או מהקובץ',4000);return false}RD=r;CSUB='online';if(VIEW!=='code')go('code');else vCode();return true}
 const nws=t=>norm(t).replace(/[^א-תa-z0-9]+/g,' ').trim();
