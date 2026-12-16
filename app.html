@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.21';document.title='קידוד תזה — '+VER;
+const VER='v1.5.22';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -707,8 +707,10 @@ function markCoded(){
       if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){
         // saved position: use it only if the coded text is really there (paragraphs may have been deleted or re-added since)
         const k=markSpan(ps,i,Math.min(j+2,ps.length-1),r.text);if(k.length){k.forEach(x=>ps[x].classList.add('cdp'));addTag(r,ps[Math.min(...k)]);MARKED.push(Math.max(...k));return}}}
-    let i=-1;for(const L of [40,24,14]){i=find(t.slice(0,L),0);if(i>=0)break}
+    // long anchors first (start, then end); a 14-letter start is too short to trust before the end has been tried
+    let i=-1;for(const L of [40,24]){i=find(t.slice(0,L),0);if(i>=0)break}
     if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
+    if(i<0)i=find(t.slice(0,14),0);
     if(i<0){// last resort: the paragraph that shares most of the coded words (a second transcription of the same page can differ in a few words)
       const W=new Set(t.split(' ').filter(w=>w.length>2));if(W.size>=6){let best=-1,bs=0;N.forEach((n,x)=>{if(!n)return;const ws=new Set(n.split(' '));let c=0;W.forEach(w=>{if(ws.has(w))c++});const sc=c/W.size;if(sc>bs){bs=sc;best=x}});if(bs>=0.6)i=best}}
     if(i<0)return;
@@ -727,11 +729,21 @@ function markSpan(ps,i,j,text){
   let T='';for(let o=0;o<String(text||'').length;o++)T+=key(text[o]);
   if(T.length<8||!H)return [];
   let a=H.indexOf(T),b=a>=0?a+T.length-1:-1;
-  if(a<0){for(const L of [40,24,14]){a=H.indexOf(T.slice(0,L));if(a>=0)break}
-    if(a<0){for(const L of [40,24]){const x=T.slice(-L),e=H.indexOf(x);if(e>=0){a=Math.max(0,e+x.length-T.length);break}}}
-    if(a<0)return [];
-    for(const L of [40,24,14]){const x=T.slice(-L),e=H.indexOf(x,a);if(e>=0){b=e+x.length-1;break}}
-    if(b<a||b-a>T.length*1.5+40)b=Math.min(a+T.length-1,H.length-1)}
+  if(a<0){
+    // anchors: start of the coded text and end of the coded text (longest piece that is found).
+    // A short start piece (e.g. two words the user typed in front of the quote) can also occur in a later paragraph,
+    // so when start and end disagree the longer (more reliable) anchor wins.
+    const far=T.length*1.5+40;let sa=-1,sL=0,eb=-1,eL=0;
+    for(const L of [40,24,14]){const x=T.slice(0,L),e=H.indexOf(x);if(e>=0){sa=e;sL=x.length;break}}
+    for(const L of [40,24,14]){const x=T.slice(-L),e=H.indexOf(x);if(e>=0){eb=e+x.length-1;eL=x.length;break}}
+    if(sa<0&&eb<0)return [];
+    // an end anchor after the start anchor, close enough to belong to the same quote
+    if(sa>=0){for(const L of [40,24,14]){const x=T.slice(-L),e=H.indexOf(x,sa);if(e>=0&&e+x.length-1-sa<=far){a=sa;b=e+x.length-1;break}}}
+    if(a<0){
+      if(eb>=0&&eL>=sL){// trust the end: walk back from it while the letters still match the coded text (stops where added words begin)
+        let h=eb,t=T.length-1;while(h>=0&&t>=0&&H[h]===T[t]){h--;t--}
+        a=(eb-h>=Math.min(T.length,14))?h+1:Math.max(0,eb-T.length+1);b=eb}
+      else{a=sa;let h=sa,t=0;while(h<H.length&&t<T.length&&H[h]===T[t]){h++;t++}b=t>=T.length*0.5?h-1:Math.min(sa+T.length-1,H.length-1)}}}
   const s0=M[a],s1=M[b],hit=new Set();
   for(let ni=s0[0];ni<=s1[0];ni++){const n=tn[ni],st=ni===s0[0]?s0[1]:0,en=ni===s1[0]?s1[1]+1:n.nodeValue.length;if(en<=st||!n.nodeValue.slice(st,en).trim())continue;
     let m=n;if(st>0)m=m.splitText(st);if(en-st<m.nodeValue.length)m.splitText(en-st);const mk=document.createElement('mark');mk.className='cdm';m.parentNode.insertBefore(mk,m);mk.appendChild(m);hit.add(tp[ni])}
