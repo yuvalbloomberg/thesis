@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.22';document.title='קידוד תזה — '+VER;
+const VER='v1.5.23';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -175,6 +175,7 @@ async function flush(){
   try{while(Q.length){const op=Q[0];await api(op.path,op.body);Q.shift();SYNCERR='';saveQ()}}
   catch(e){console.warn(e);if(SYNCERR!==e.message)toast('השמירה לשרת נכשלה: '+e.message,5000);SYNCERR=e.message;setTimeout(flush,8000)}
   flushing=false;syncLabel();cacheAll();
+  if(!Q.length&&JSON.parse(localStorage.getItem('tc_rdpush')||'[]').length)rdSyncAll();
 }
 window.addEventListener('online',flush);
 function put(table,items,note){
@@ -199,7 +200,7 @@ async function loadAll(silent){
       out[t]=arr;
     }));
     // keep local items that are still waiting in the queue
-    TABLES.forEach(t=>{S[t]=out[t]});
+    TABLES.forEach(t=>{S[t]=out[t]});rdExtract();LASTLOAD=Date.now();
     Q.forEach(op=>{if(op.path==='/api/put')op.body.items.forEach(it=>{const a=S[op.body.table];const i=a.findIndex(x=>x.id===it.id);if(i>=0)a[i]=it;else a.push(it)});if(op.path==='/api/del')S[op.body.table]=S[op.body.table].filter(x=>!op.body.ids.includes(x.id))});
     indexAll();await cacheAll();syncLabel();return true;
   }catch(e){if(!silent)toast('טעינה מהשרת נכשלה: '+e.message,4000);syncLabel();return false}
@@ -474,7 +475,7 @@ function vCode(){
    <div id="rdStatus" class="sm" style="margin-top:6px"></div></div>
   <div id="rdWrap"></div>`}`;
   if(CSUB==='online'&&RD&&RD.html)showReader();
-  else if(CSUB==='online'&&!RD&&localStorage.getItem('tc_lastdoc'))idb.get('rd_'+localStorage.getItem('tc_lastdoc')).then(r=>{if(r&&!RD&&VIEW==='code'&&CSUB==='online'){RD=r;showReader()}});
+  else if(CSUB==='online'&&!RD&&localStorage.getItem('tc_lastdoc'))getRD(localStorage.getItem('tc_lastdoc')).then(r=>{if(r&&!RD&&VIEW==='code'&&CSUB==='online'){RD=r;showReader()}});
 }
 function approveAllPending(){const p=S.rows.filter(r=>r.status==='pending');if(!confirm(`לאשר ${p.length} שורות כפי שהן?`))return;p.forEach(r=>{r.status='approved';delete r.aiCodes});put('rows',p,'אישור גורף');render()}
 // ── photos ──
@@ -647,7 +648,7 @@ async function ptOpen(){
   const ex=$('ptD')&&$('ptD').value;
   const d=ex?byId('docs',ex):u?docForUrl(u,ti,'כתבה'):ti&&S.docs.find(x=>norm(x.title).trim()===norm(ti).trim())||(()=>{const d={id:uid('d'),title:ti||'טקסט מודבק',authors:'',publisher:'',kind:'אחר',url:'',primary:false,notes:''};put('docs',d,'מסמך');return d})();
   const html=t.split(/\n\s*\n|\n/).filter(Boolean).map(p=>'<p>'+esc(p)+'</p>').join(''),dir=/[\u0590-\u05FF]/.test(t.slice(0,300))?'rtl':'ltr';
-  let prev=ex?(RD&&RD.doc===ex&&RD.html?RD:await idb.get('rd_'+ex)):null;
+  let prev=ex?await getRD(ex):null;
   if(prev&&prev.html){RD=prev;RD.html+=html;toast('הטקסט נוסף לסוף המסמך')}else RD={url:u,doc:d.id,html,dir};
   closeM(2);showReader();
 }
@@ -664,6 +665,69 @@ function showReader(){
   <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div>${RDDEL?`<div id="rdDelBar"><span class="sm">מצב מחיקה: לחץ × ליד פסקה כדי למחוק אותה, או "מחק צילום" כדי למחוק קטע שלם. הקידודים עצמם לא נמחקים.</span>${RDUNDO.length?'<button class="btn s" onclick="rdUndo()">↶ בטל מחיקה אחרונה</button>':''}<button class="btn" onclick="rdDelMode(false)">סיום</button></div>`:''}<div id="reader" dir="${RD.dir||'rtl'}"${RDDEL?' class="del"':''}>${RD.html}</div>`;
   markCoded();if(RDDEL)rdDelButtons();saveRD();
 }
+// ───── reader text sync between devices (v1.5.23): the reader text is stored compressed in the settings table (ids rdtx:<doc>, rdtx:<doc>:<i>), without log entries ─────
+let RMETA={},RDX={},RDSYNC={},RDPUSHT=null,LASTLOAD=0;
+function rdExtract(){const keep=[];RMETA={};RDX={};(S.settings||[]).forEach(s=>{const id=String(s.id||'');if(id.startsWith('rdtx:')){if(s.kind==='rdtx')RMETA[s.doc]=s;else if(s.kind==='rdtxc')RDX[id]=s}else keep.push(s)});S.settings=keep}
+async function rdHash(t){try{const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'j'+t.length+'_'+(h>>>0).toString(16)}}
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function rdPack(t){if(typeof CompressionStream==='undefined')return {enc:'raw',s:t};const st=new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'));return {enc:'gz',s:b64e(new Uint8Array(await new Response(st).arrayBuffer()))}}
+async function rdUnpack(enc,s){if(enc!=='gz')return s;const st=new Blob([b64d(s)]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(st).text()}
+async function rdRemote(doc){const m=RMETA[doc];if(!m)return null;let s='';for(let i=0;i<m.n;i++){const c=RDX['rdtx:'+doc+':'+i];if(!c||c.h!==m.h)return null;s+=c.d}
+  try{const html=await rdUnpack(m.enc,s);if(await rdHash(html)!==m.h)return null;return {doc,html,dir:m.dir||'rtl',url:m.url||'',pdf:!!m.pdf,date:m.date||'',h:m.h,base:m.h,ts:m.ts||0}}catch(e){console.warn('rd unpack',e);return null}}
+function rdPending(doc,on){const a=JSON.parse(localStorage.getItem('tc_rdpush')||'[]').filter(x=>x!==doc);if(on)a.push(doc);localStorage.setItem('tc_rdpush',JSON.stringify(a))}
+async function rdPush(L){
+  const {enc,s}=await rdPack(L.html),CH=300000,n=Math.max(1,Math.ceil(s.length/CH)),parts=[];
+  for(let i=0;i<n;i++)parts.push({id:'rdtx:'+L.doc+':'+i,kind:'rdtxc',doc:L.doc,i,h:L.h,d:s.slice(i*CH,(i+1)*CH)});
+  const meta={id:'rdtx:'+L.doc,kind:'rdtx',doc:L.doc,h:L.h,n,enc,len:L.html.length,ts:L.ts||Date.now(),dir:L.dir||'rtl',url:L.url||'',pdf:!!L.pdf,date:L.date||''};
+  try{for(let i=0;i<parts.length;i+=2)await api('/api/put',{table:'settings',items:parts.slice(i,i+2),log:false,note:'טקסט קורא'});
+    await api('/api/put',{table:'settings',items:[meta],log:false,note:'טקסט קורא'});
+    parts.forEach(p=>RDX[p.id]=p);RMETA[L.doc]=meta;L.base=L.h;await idb.set('rd_'+L.doc,L);if(RD&&RD.doc===L.doc&&RD!==L)RD.base=L.h;rdPending(L.doc,false);return true}
+  catch(e){console.warn('rd push',e);rdPending(L.doc,true);if(!rdPush._w){rdPush._w=1;toast('סנכרון טקסט הקורא לשרת נכשל, ננסה שוב: '+e.message,5000)}return false}
+}
+// merge two versions of a reader text: keep every block of both, in order (used when both devices changed the text)
+function rdMerge(aHtml,bHtml){
+  const A=document.createElement('div'),B=document.createElement('div');A.innerHTML=aHtml;B.innerHTML=bHtml;
+  const key=e=>(e.classList&&e.classList.contains('pg')?'pg'+(e.dataset.page||'')+':':'')+nws(e.textContent);
+  const pkeys=e=>[...e.querySelectorAll('p')].map(p=>nws(p.textContent)).filter(Boolean);
+  let res=[...A.children];const ks=new Set(res.map(key));let at=-1,added=0;
+  [...B.children].forEach(b=>{const k=key(b);
+    if(ks.has(k)){const i=res.findIndex(x=>key(x)===k);if(i>=0){at=i;return}}
+    if(b.classList.contains('pg')){const bp=pkeys(b);const g=res.find(x=>x.classList&&x.classList.contains('pg')&&(x.dataset.page||'')===(b.dataset.page||'')&&(()=>{const xp=new Set(pkeys(x));return bp.filter(y=>xp.has(y)).length>=Math.min(bp.length,xp.size)/2&&bp.length})());
+      if(g){let last=null;[...b.querySelectorAll('p')].forEach(p=>{const pk=nws(p.textContent);const ex=[...g.querySelectorAll('p')].find(q=>nws(q.textContent)===pk);if(ex){last=ex;return}const c=p.cloneNode(true);if(last)last.after(c);else{const h=g.querySelector('.pgno');if(h)h.after(c);else g.prepend(c)}last=c;added++});at=res.indexOf(g);return}}
+    if(!nws(b.textContent))return;
+    res.splice(at+1,0,b);at++;ks.add(k);added++});
+  const o=document.createElement('div');res.forEach(x=>o.appendChild(x));return {html:o.innerHTML,added};
+}
+// bring one document's text on this device and on the server into line
+async function rdReconcile(doc,opt){
+  if(RDSYNC[doc])return RDSYNC[doc];
+  return RDSYNC[doc]=(async()=>{try{
+    let L=RD&&RD.doc===doc&&RD.html?RD:await idb.get('rd_'+doc);const M=RMETA[doc];
+    if(L&&L.html&&!L.h){L.h=await rdHash(L.html);L.ts=L.ts||Date.now()}
+    if(!M){if(L&&L.html&&CFG.api)await rdPush(L);return L}
+    if(!L||!L.html){const R=await rdRemote(doc);if(R)await rdLocal(R);return R}
+    if(L.h===M.h){if(L.base!==M.h){L.base=M.h;await idb.set('rd_'+doc,L)}return L}
+    if(L.base===M.h){await rdPush(L);return L}
+    const R=await rdRemote(doc);if(!R)return L;
+    if(L.base&&L.h===L.base){await rdLocal(R);if(!opt||!opt.quiet)toast('הטקסט בקורא עודכן מהמכשיר השני');return R}
+    // both sides changed (or first sync on this device): keep a backup of this device's copy, then merge
+    await idb.set('rdbak_'+doc,{...L,bak:Date.now()});
+    const m=rdMerge(R.html,L.html);const N={...R,html:m.html,base:R.h,ts:Date.now()};N.h=await rdHash(N.html);
+    await rdLocal(N);if(N.h!==R.h)await rdPush(N);
+    if(m.added)toast(`הטקסט בקורא אוחד משני המכשירים (${m.added} קטעים מהמכשיר הזה נוספו)`,5000);
+    return N}catch(e){console.warn('rd reconcile',e);return null}finally{delete RDSYNC[doc]}})();
+}
+async function rdLocal(N){
+  await idb.set('rd_'+N.doc,N);
+  const c=JSON.parse(localStorage.getItem('tc_rdcache')||'[]');if(!c.includes(N.doc)){c.push(N.doc);localStorage.setItem('tc_rdcache',JSON.stringify(c))}
+  if(RD&&RD.doc===N.doc&&RD!==N&&RD.html!==N.html){if(RDDEL)return;const y=window.scrollY;RD=N;if($('reader')){showReader();window.scrollTo(0,y)}}
+}
+// a document's text from this device, or from the server when it was added on another device
+async function getRD(doc){let L=RD&&RD.doc===doc&&RD.html?RD:await idb.get('rd_'+doc);if((!L||!L.html)&&RMETA[doc]){L=await rdRemote(doc);if(L)await rdLocal(L)}return L&&L.html?L:null}
+const rdHas=doc=>JSON.parse(localStorage.getItem('tc_rdcache')||'[]').includes(doc)||!!RMETA[doc];
+async function rdSyncAll(){if(!CFG.api)return;const ds=new Set([...JSON.parse(localStorage.getItem('tc_rdcache')||'[]'),...JSON.parse(localStorage.getItem('tc_rdpush')||'[]')]);if(RD&&RD.doc)ds.add(RD.doc);for(const d of ds)await rdReconcile(d,{quiet:!(RD&&RD.doc===d)})}
+function rdSchedulePush(){clearTimeout(RDPUSHT);RDPUSHT=setTimeout(()=>{if(RD&&RD.html&&RD.h!==RD.base)rdReconcile(RD.doc)},4000)}
 // ───── deleting sections / paragraphs from the reader text (device copy only; coded rows in the DB are not touched) ─────
 let RDDEL=false,RDUNDO=[],RDDELDOC=null;
 function rdDelMode(on){RDDEL=!!on;RDDELDOC=RD&&RD.doc;if(!on)RDUNDO=[];const y=window.scrollY;showReader();window.scrollTo(0,y)}
@@ -686,8 +750,8 @@ function rdDelete(kind,i){
 }
 function rdUndo(){if(!RDUNDO.length||!RD)return;RD.html=RDUNDO.pop();const y=window.scrollY;showReader();window.scrollTo(0,y);toast('המחיקה בוטלה')}
 function closeReader(){RD=null;RDDEL=false;RDUNDO=[];localStorage.removeItem('tc_lastdoc');$('rdWrap').innerHTML=''}
-function saveRD(){if(!RD||!RD.html)return;localStorage.setItem('tc_lastdoc',RD.doc);idb.set('rd_'+RD.doc,RD);const c=JSON.parse(localStorage.getItem('tc_rdcache')||'[]');if(!c.includes(RD.doc)){c.push(RD.doc);localStorage.setItem('tc_rdcache',JSON.stringify(c))}}
-async function openCachedDoc(id){const r=await idb.get('rd_'+id);if(!r){toast('הטקסט של המסמך לא שמור במכשיר הזה — פתח אותו שוב מהקישור או מהקובץ',4000);return false}RD=r;CSUB='online';if(VIEW!=='code')go('code');else vCode();return true}
+function saveRD(){if(!RD||!RD.html)return;localStorage.setItem('tc_lastdoc',RD.doc);const R=RD;rdHash(R.html).then(h=>{if(h!==R.h){R.h=h;R.ts=Date.now()}idb.set('rd_'+R.doc,R);if(R.h!==R.base)rdSchedulePush()});const c=JSON.parse(localStorage.getItem('tc_rdcache')||'[]');if(!c.includes(RD.doc)){c.push(RD.doc);localStorage.setItem('tc_rdcache',JSON.stringify(c))}}
+async function openCachedDoc(id){const r=await getRD(id);if(!r){toast('הטקסט של המסמך לא שמור במכשיר הזה — פתח אותו שוב מהקישור או מהקובץ',4000);return false}RD=r;CSUB='online';if(VIEW!=='code')go('code');else vCode();return true}
 const nws=t=>norm(t).replace(/[^א-תa-z0-9]+/g,' ').trim();
 let MARKED=[];
 function markCoded(){
@@ -897,7 +961,7 @@ async function shotRun(files){
       html+=`<div class="pg" data-page="${esc(no)}"><div class="pgno">${no?'עמוד '+esc(no):'צילום'}</div>${d.paras.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`;n++});
     if(!n){st.innerHTML='לא נמצא טקסט בצילום.';return}
     const prev=RD&&RD.doc===docId&&RD.html?RD:null;
-    if(!prev){const c=await idb.get('rd_'+docId);RD=c&&c.html?c:{doc:docId,url:'',html:'',dir:'rtl'}}
+    if(!prev){const c=await getRD(docId);RD=c&&c.html?c:{doc:docId,url:'',html:'',dir:'rtl'}}
     RD.html+=html;RD.dir='rtl';$('shPage').value=pg;st.innerHTML=`נוספו ${n} עמודים לקורא.`;toast(`נוספו ${n} עמודים`);
     CSUB='online';closeM(2);if(VIEW!=='code')go('code');else vCode();
     setTimeout(()=>{const ps=document.querySelectorAll('#reader .pg');const l=ps[ps.length-n];if(l)l.scrollIntoView({block:'start'})},200);
@@ -1130,7 +1194,7 @@ let DSF='';
 function mDocs(){
   const cnt={done:0,wip:0,new:0};S.docs.forEach(d=>cnt[docState(d.id)]++);
   const L=S.docs.filter(d=>!DSF||docState(d.id)===DSF);
-  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">מסמך שמסומן "ראשוני" נחשב מקור רשמי בבדיקת הפערים של הממצאים.</div><button class="btn" onclick="editDoc(null,()=>mDocs())">+ מסמך</button></div><div class="row" style="margin-top:6px">${[['','הכל',S.docs.length],['wip','בתהליך',cnt.wip],['done','✓ קודד',cnt.done],['new','טרם קודד',cnt.new]].map(([k,l,c])=>`<button class="chip ${DSF===k?'on':''}" onclick="DSF='${k}';mDocs()">${l} (${c})</button>`).join('')}</div></div>`+L.map(d=>`<div class="rc" onclick="editDoc('${d.id}',()=>mDocs())"><div class="meta">${docBadge(d.id)}<span>${esc(d.kind)}</span>${d.primary?'<span class="pill ok">ראשוני</span>':''}<span>${S.rows.filter(r=>r.doc===d.id).length} שורות</span>${JSON.parse(localStorage.getItem('tc_rdcache')||'[]').includes(d.id)?`<button class="btn s" style="padding:2px 10px" onclick="event.stopPropagation();openCachedDoc('${d.id}')">פתח לקריאה</button>`:''}${d.done?`<button class="btn t" style="padding:2px 10px" onclick="event.stopPropagation();setDocDone('${d.id}',false);mDocs()">בטל סימון</button>`:S.rows.some(r=>r.doc===d.id)?`<button class="btn t" style="padding:2px 10px" onclick="event.stopPropagation();setDocDone('${d.id}',true);mDocs()">סמן כקודד</button>`:''}</div><div><b>${esc(d.title)}</b></div><div class="note">${esc([d.authors,d.publisher,d.url].filter(Boolean).join(' · '))}</div></div>`).join('');
+  $('moreBody').innerHTML=`<div class="card"><div class="row"><div class="grow sm mu">מסמך שמסומן "ראשוני" נחשב מקור רשמי בבדיקת הפערים של הממצאים.</div><button class="btn" onclick="editDoc(null,()=>mDocs())">+ מסמך</button></div><div class="row" style="margin-top:6px">${[['','הכל',S.docs.length],['wip','בתהליך',cnt.wip],['done','✓ קודד',cnt.done],['new','טרם קודד',cnt.new]].map(([k,l,c])=>`<button class="chip ${DSF===k?'on':''}" onclick="DSF='${k}';mDocs()">${l} (${c})</button>`).join('')}</div></div>`+L.map(d=>`<div class="rc" onclick="editDoc('${d.id}',()=>mDocs())"><div class="meta">${docBadge(d.id)}<span>${esc(d.kind)}</span>${d.primary?'<span class="pill ok">ראשוני</span>':''}<span>${S.rows.filter(r=>r.doc===d.id).length} שורות</span>${rdHas(d.id)?`<button class="btn s" style="padding:2px 10px" onclick="event.stopPropagation();openCachedDoc('${d.id}')">פתח לקריאה</button>`:''}${d.done?`<button class="btn t" style="padding:2px 10px" onclick="event.stopPropagation();setDocDone('${d.id}',false);mDocs()">בטל סימון</button>`:S.rows.some(r=>r.doc===d.id)?`<button class="btn t" style="padding:2px 10px" onclick="event.stopPropagation();setDocDone('${d.id}',true);mDocs()">סמן כקודד</button>`:''}</div><div><b>${esc(d.title)}</b></div><div class="note">${esc([d.authors,d.publisher,d.url].filter(Boolean).join(' · '))}</div></div>`).join('');
 }
 // ── generic tables ──
 const TSPEC={tasks:{title:'משימות מחקר',f:[['task','משימה',2],['why','למה זה חשוב / פירוט',5],['type','סוג'],['ref','הפניה'],['stage','שלב'],['status','סטטוס']],head:x=>x.task,sub:x=>`${x.status||''} · ${x.stage||''}`},
@@ -1255,11 +1319,11 @@ async function applyImport(P){
 // ═════════════ init ═════════════
 async function boot(){
   await idb.open();
-  const c=await idb.get('data');if(c){TABLES.forEach(t=>S[t]=c[t]||[]);indexAll()}
+  const c=await idb.get('data');if(c){TABLES.forEach(t=>S[t]=c[t]||[]);rdExtract();indexAll()}
   syncLabel();
   const h=location.hash.match(/^#add\?(.*)$/);
   go('dash');
-  if(CFG.api&&CFG.token){const ok=await loadAll(!!c);migrate();if(ok){try{await applyImports()}catch(e){console.error(e);toast('עדכון הנתונים נכשל: '+e.message,6000)}}render();flush()}
+  if(CFG.api&&CFG.token){const ok=await loadAll(!!c);migrate();if(ok){try{await applyImports()}catch(e){console.error(e);toast('עדכון הנתונים נכשל: '+e.message,6000)}}render();flush();rdSyncAll()}
   if(h){const p=new URLSearchParams(h[1]);history.replaceState(null,'',location.pathname);const u=p.get('url'),t=p.get('text');
     if(u&&!t){const s={id:uid('s'),title:p.get('title')||u,type:'עיתונות',url:u,stress:null,priority:'רגילה',why:'',origin:'ידני',status:'לקרוא',date:'',highlights:[],added:Date.now()};go('read');window._S=s;editSource(null);_S.url=u;_S.title=s.title;$('esU').value=u;$('esT').value=s.title}
     else if(t){go('code');const d=u?docForUrl(u,p.get('title')||u,'כתבה'):S.docs[0];editRow(null,newRow({doc:d&&d.id,text:t,sourceRef:[p.get('title'),u].filter(Boolean).join(', ')}))}}
@@ -1276,7 +1340,9 @@ async function checkUpdate(atBoot){
     b.textContent='יש גרסה חדשה ('+nv+'). לחץ כאן לעדכון';b.onclick=()=>location.replace(url);
   }catch(e){console.warn('update check',e)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;checkUpdate(false);
+  // back from another device: reload rows and reader text from the server
+  if(CFG.api&&CFG.token&&Date.now()-LASTLOAD>60000&&!document.querySelector('.modal.open')&&!RDDEL)loadAll(true).then(async ok=>{if(!ok)return;const y=window.scrollY;render();window.scrollTo(0,y);await rdSyncAll()})});
 setInterval(()=>checkUpdate(false),30*60*1000);
 boot().then(()=>checkUpdate(true));
 </script>
