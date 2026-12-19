@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.24';document.title='קידוד תזה — '+VER;
+const VER='v1.5.25';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -443,16 +443,31 @@ async function claude(content,maxTokens,model){
   }
   throw new Error(last);
 }
-function parseJ(t){t=String(t||'').replace(/```json|```/g,'').trim();try{return JSON.parse(t)}catch(e){}const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new Error('התשובה לא הגיעה במבנה הצפוי')}
+function parseJ(t){t=String(t||'').replace(/```json|```/g,'').trim();const tries=x=>{try{return {v:JSON.parse(x)}}catch(e){}const a=x.search(/[\[{]/),b=Math.max(x.lastIndexOf('}'),x.lastIndexOf(']'));if(a>=0&&b>a){try{return {v:JSON.parse(x.slice(a,b+1))}}catch(e){}}return null};let o=tries(t);if(o)return o.v;
+  // Hebrew abbreviations (צה"ל, רה"מ, מל"ל) put a bare " inside JSON strings and break them; turn such quotes into gershayim and drop trailing commas
+  const fx=t.replace(/([\u05D0-\u05EA])"(?=[\u05D0-\u05EA])/g,'$1״').replace(/[“”„]/g,'״').replace(/,\s*([}\]])/g,'$1');o=tries(fx);if(o)return o.v;throw new Error('התשובה לא הגיעה במבנה הצפוי')}
+// structured answer through a forced tool call: the API returns parsed JSON, so quotes in Hebrew text can't break it
+async function claudeTool(content,maxTokens,schema,model){
+  const models=[model||CFG.mText,'claude-sonnet-5-5','claude-sonnet-5'];let last='';
+  for(const m of [...new Set(models)]){
+    const r=await api('/api/ai',{model:m,max_tokens:maxTokens||4000,tools:[{name:'answer',description:'החזר את התשובה',input_schema:schema}],tool_choice:{type:'tool',name:'answer'},messages:[{role:'user',content}]},{raw:true});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&Array.isArray(j.content)){const tu=j.content.find(b=>b.type==='tool_use');if(tu&&tu.input&&typeof tu.input==='object')return tu.input;return parseJ(j.content.filter(b=>b.type==='text').map(b=>b.text).join('\n'))}
+    last=(j.error&&(j.error.message||j.error))||('שגיאה '+r.status);
+    if(!/model|not_found/i.test(String(last)))break;
+  }
+  throw new Error(last);
+}
 function codebookText(full){return S.codes.filter(c=>c.active!==false).map(c=>`${c.id} — ${c.name}${full?': '+String(c.usage||'').slice(0,220):''}`).join('\n')}
 function rulesText(){return (setting('rules').text||'')+'\n\nנקודות השבר:\n'+stressList().map(s=>`${s.n}. ${s.name} (${s.years})`).join('\n')}
 async function aiSuggestCodes(){
   const box=$('erSug');if(!ER.text.trim()){toast('אין טקסט');return}
   box.innerHTML='<div class="sug spin">מציע קודים...</div>';
   try{
-    const t=await claude([{type:'text',text:`אתה עוזר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהקטע:\n"""${ER.text}"""\n${ER.sourceRef?'מקור: '+ER.sourceRef:''}\n\nהצע עד 5 קודים מתאימים מתוך ספר הקודים בלבד, ולכל אחד נימוק קצר בעברית מתוך הטקסט. אם רלוונטי, הצע גם נקודת שבר. החזר JSON בלבד: {"codes":[{"code":"","why":""}],"stress":null}`}],2000);
-    const j=parseJ(t);
-    ERSUG={codes:(j.codes||[]).filter(x=>x&&CODE[x.code]),stress:j.stress?+j.stress:null};
+    const msg=[{type:'text',text:`אתה עוזר קידוד לתזה במדעי המדינה על שימור הקונספציה הישראלית מול הפלסטינים וחמאס 1993–2023.\n\nספר הקודים:\n${codebookText(true)}\n\n${rulesText()}\n\nהקטע:\n"""${ER.text}"""\n${ER.sourceRef?'מקור: '+ER.sourceRef:''}\n\nהצע עד 5 קודים מתאימים מתוך ספר הקודים בלבד, ולכל אחד נימוק קצר בעברית מתוך הטקסט. אם רלוונטי, הצע גם נקודת שבר. החזר את התשובה דרך הכלי answer.`}];
+    const schema={type:'object',properties:{codes:{type:'array',items:{type:'object',properties:{code:{type:'string',description:'מזהה הקוד מספר הקודים'},why:{type:'string'}},required:['code','why']}},stress:{type:['integer','null'],description:'מספר נקודת שבר או null'}},required:['codes']};
+    let j;try{j=await claudeTool(msg,2000,schema)}catch(e){if(/מבנה/.test(e.message))j=await claudeTool(msg,2000,schema);else throw e}
+    ERSUG={codes:(j.codes||[]).map(x=>x&&{...x,code:CODE[x.code]?x.code:String(x.code||'').trim().split(/[\s—–-]/)[0]}).filter(x=>x&&CODE[x.code]),stress:j.stress?+j.stress:null};
     box.innerHTML=erSugHtml()||'<div class="sug">לא הוצעו קודים מתוך ספר הקודים.</div>';
   }catch(e){box.innerHTML=`<div class="sug">ההצעה נכשלה: ${esc(e.message)}</div>`}
 }
