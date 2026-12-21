@@ -124,7 +124,7 @@ details.js summary{cursor:pointer;font-weight:600;font-size:14px}
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VER='v1.5.25';document.title='קידוד תזה — '+VER;
+const VER='v1.5.26';document.title='קידוד תזה — '+VER;
 // ───────────── config ─────────────
 const CFG={get api(){return (localStorage.getItem('tc_api')||'').replace(/\/+$/,'')},get token(){return localStorage.getItem('tc_token')||''},
   get mPhoto(){return localStorage.getItem('tc_mphoto')||'claude-opus-5-5'},get mText(){return localStorage.getItem('tc_mtext')||'claude-sonnet-5-5'}};
@@ -166,14 +166,27 @@ async function api(path,body,opt){
   return j;
 }
 // write queue (survives offline / reload)
-let Q=JSON.parse(localStorage.getItem('tc_queue')||'[]'),flushing=false;
+let Q=JSON.parse(localStorage.getItem('tc_queue')||'[]'),flushing=false;if(!Array.isArray(Q))Q=[];
 let SYNCERR='';
-function saveQ(){try{localStorage.setItem('tc_queue',JSON.stringify(Q))}catch(e){SYNCERR='אין מקום בזיכרון הדפדפן לתור השמירה ('+e.name+')'}syncLabel()}
-function syncLabel(){const e=$('sync');e.textContent=SYNCERR&&Q.length?`⚠ ${Q.length} לא נשמרו: ${SYNCERR} · לחץ לנסות שוב`:Q.length?`⏳ ${Q.length} ממתינים לשמירה`:(navigator.onLine?'✓ נשמר':'לא מחובר');e.style.cursor=Q.length?'pointer':'';e.onclick=Q.length?()=>{SYNCERR='';syncLabel();flush()}:null}
+// when localStorage is full the queue is kept in IndexedDB instead (tc_queue then holds the marker "idb")
+function saveQ(){const j=JSON.stringify(Q);try{localStorage.setItem('tc_queue',j);QIDB=false}catch(e){QIDB=true;try{localStorage.setItem('tc_queue','"idb"')}catch(_){}idb.set('queue',Q).catch(x=>{SYNCERR='אין מקום בזיכרון הדפדפן לתור השמירה ('+e.name+')';syncLabel()})}syncLabel()}
+let QIDB=false,QFAIL=JSON.parse(localStorage.getItem('tc_qfail')||'[]');
+async function loadQIdb(){if(localStorage.getItem('tc_queue')!=='"idb"')return;try{const a=await idb.get('queue');if(Array.isArray(a)){const ids=new Set(Q.map(o=>JSON.stringify(o)));a.forEach(o=>{if(!ids.has(JSON.stringify(o)))Q.push(o)});QIDB=true;syncLabel();flush()}}catch(e){}}
+function saveQFail(){try{localStorage.setItem('tc_qfail',JSON.stringify(QFAIL.slice(-30)))}catch(e){}}
+function retryFailed(){if(!QFAIL.length)return;const a=QFAIL.map(f=>f.op);const msg=QFAIL.map(f=>'• '+f.what+': '+f.err).join('\n');
+  if(!confirm('פעולות שהשרת דחה:\n\n'+msg.slice(0,1500)+'\n\nלנסות לשמור אותן שוב?'))return;QFAIL=[];saveQFail();a.forEach(o=>{delete o.fails;Q.push(o)});saveQ();flush()}
+const opWhat=op=>{const b=op.body||{},it=(b.items||[])[0];return (op.path==='/api/del'?'מחיקה':'שמירה')+' '+(b.table||'')+(it&&it.num?' #'+it.num:'')+((b.items||[]).length>1?' ('+b.items.length+')':'')};
+function syncLabel(){const e=$('sync');if(!e)return;e.textContent=SYNCERR&&Q.length?`⚠ ${Q.length} לא נשמרו: ${SYNCERR} · לחץ לנסות שוב`:Q.length?`⏳ ${Q.length} ממתינים לשמירה`:QFAIL.length?`⚠ ${QFAIL.length} לא נשמרו בשרת · לחץ לפרטים`:(navigator.onLine?'✓ נשמר':'לא מחובר');e.style.cursor=Q.length||QFAIL.length?'pointer':'';e.onclick=Q.length?()=>{SYNCERR='';Q.forEach(o=>delete o.fails);syncLabel();flush()}:QFAIL.length?retryFailed:null}
 async function flush(){
   if(flushing||!Q.length)return;flushing=true;
-  try{while(Q.length){const op=Q[0];await api(op.path,op.body);Q.shift();SYNCERR='';saveQ()}}
-  catch(e){console.warn(e);if(SYNCERR!==e.message)toast('השמירה לשרת נכשלה: '+e.message,5000);SYNCERR=e.message;setTimeout(flush,8000)}
+  // an item the server keeps rejecting (not a network failure) is set aside after 3 tries, so it can't block the saves queued after it
+  try{while(Q.length){const op=Q[0];try{await api(op.path,op.body)}catch(e){
+      const net=e instanceof TypeError||!navigator.onLine;op.fails=(op.fails||0)+1;
+      if(net||op.fails<3)throw e;
+      Q.shift();delete op.fails;QFAIL.push({op,err:e.message,what:opWhat(op),at:Date.now()});saveQFail();saveQ();
+      toast('השרת דחה '+opWhat(op)+': '+e.message+' — שאר השמירות ממשיכות',8000);continue}
+    Q.shift();SYNCERR='';saveQ()}}
+  catch(e){console.warn(e);if(SYNCERR!==e.message)toast('השמירה לשרת נכשלה: '+e.message,5000);SYNCERR=e.message;saveQ();setTimeout(flush,8000)}
   flushing=false;syncLabel();cacheAll();
   if(!Q.length&&JSON.parse(localStorage.getItem('tc_rdpush')||'[]').length)rdSyncAll();
 }
@@ -350,12 +363,16 @@ function drawEditor(){
   ${r.rawMarks?`<div class="xs mu" style="margin-top:8px">הסימון המקורי בטבלה: ${esc(r.rawMarks)}</div>`:''}
   <div class="row" style="margin-top:14px">${r.status==='pending'?'<button class="btn g" onclick="saveRow(true)">✓ אשר ושמור</button>':''}<button class="btn" onclick="saveRow(false)">שמור</button>${r._isNew?'':'<button class="btn d" onclick="deleteRow()">מחק</button>'}</div>`);
 }
-function saveRow(approve){try{saveRow0(approve)}catch(e){console.error(e);toast('השמירה נכשלה: '+e.message,6000)}}
+function saveRow(approve){
+  try{saveRow0(approve)}catch(e){console.error(e);toast('השמירה נכשלה: '+e.message,6000);return}
+  closeM(1);toast('נשמר');
+  try{rerender()}catch(e){console.error(e);toast('השורה נשמרה, אבל הרענון של המסך נכשל: '+e.message,6000)}
+}
 function saveRow0(approve){
   const r=ER;delete r._isNew;delete r._inh;
   if(approve){r.status='approved';learnHints(r)}
   r.updated=Date.now();
-  put('rows',r,approve?'אישור שורה':'עריכת שורה');closeM(1);toast('נשמר');rerender();
+  put('rows',r,approve?'אישור שורה':'עריכת שורה');
 }
 function adoptSug(c){if(!ER.codes.includes(c))ER.codes.push(c);ER.codes=ER.codes.filter(x=>x!=='?');ER.note=(ER.note?ER.note+' ':'')+'אומץ: '+c+'.';drawEditor()}
 function deleteRow(){if(!confirm('למחוק את השורה?'))return;del('rows',[ER.id]);closeM(1);rerender()}
@@ -677,8 +694,8 @@ function showReader(){
   <div class="row" style="margin-top:6px">${d.done?`<span class="sm" style="color:var(--gr)">✓ סיימת לקודד את המסמך${d.doneAt?' ב-'+new Date(d.doneAt).toLocaleDateString('he-IL'):''}</span><button class="btn t" onclick="setDocDone('${RD.doc}',false);showReader()">בטל סימון</button>`:`<button class="btn" style="background:var(--gr);border-color:var(--gr)" onclick="setDocDone('${RD.doc}',true);showReader()">✓ סיימתי לקודד</button>`}</div>
   <div class="row" style="margin-top:6px"><span class="sm">נקודת שבר למסמך:</span><select id="rdStress" class="grow" style="max-width:360px${docStress()==null?';border-color:#d9922b;background:var(--orl)':''}" onchange="setDocStress(this.value)"><option value="">— בחר פעם אחת לכל המסמך —</option>${stressList().map(s=>`<option value="${s.n}"${docStress()==s.n?' selected':''}>${esc(stressName(s.n))}</option>`).join('')}</select></div>
   <div class="row" style="margin-top:6px">${(()=>{const q=S.rows.filter(r=>r.doc===RD.doc&&(r.codes||[]).includes('?')&&!(r.sugg||[]).length).length;return q?`<button class="btn" onclick="suggestQ()">✨ הצע קודים ל-${q} קטעים שסומנו ?</button>`:''})()}${n?'<button class="btn" onclick="reviewDoc()">🔍 ביקורת Claude על הקידוד</button>':''}<button class="btn s" onclick="shotOpen()">+ צילומי מסך</button><button class="btn s" onclick="rdDelMode(!RDDEL)">${RDDEL?'סיום מחיקה':'🗑 מחיקת קטעים'}</button></div>
-  <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div></div>${RDDEL?`<div id="rdDelBar"><span class="sm">מצב מחיקה: לחץ × ליד פסקה כדי למחוק אותה, או "מחק צילום" כדי למחוק קטע שלם. הקידודים עצמם לא נמחקים.</span>${RDUNDO.length?'<button class="btn s" onclick="rdUndo()">↶ בטל מחיקה אחרונה</button>':''}<button class="btn" onclick="rdDelMode(false)">סיום</button></div>`:''}<div id="reader" dir="${RD.dir||'rtl'}"${RDDEL?' class="del"':''}>${RD.html}</div>`;
-  markCoded();if(RDDEL)rdDelButtons();saveRD();
+  <div class="row" style="margin-top:6px"><button class="btn s" id="rdLast" onclick="jumpLastCoded()">↓ לקטע האחרון שקודד</button>${pos?`<button class="btn s" onclick="jumpPara(${pos})">↓ למקום שבו הפסקתי לקרוא</button>`:''}</div><div id="rdMiss" style="margin-top:4px"></div></div>${RDDEL?`<div id="rdDelBar"><span class="sm">מצב מחיקה: לחץ × ליד פסקה כדי למחוק אותה, או "מחק צילום" כדי למחוק קטע שלם. הקידודים עצמם לא נמחקים.</span>${RDUNDO.length?'<button class="btn s" onclick="rdUndo()">↶ בטל מחיקה אחרונה</button>':''}<button class="btn" onclick="rdDelMode(false)">סיום</button></div>`:''}<div id="reader" dir="${RD.dir||'rtl'}"${RDDEL?' class="del"':''}>${RD.html}</div>`;
+  try{markCoded()}catch(e){console.error(e)}if(RDDEL)rdDelButtons();saveRD();
 }
 // ───── reader text sync between devices (v1.5.23): the reader text is stored compressed in the settings table (ids rdtx:<doc>, rdtx:<doc>:<i>), without log entries ─────
 let RMETA={},RDX={},RDSYNC={},RDPUSHT=null,LASTLOAD=0;
@@ -778,27 +795,33 @@ function markCoded(){
   // colour only the text that was selected; whole paragraphs only when the text can't be located inside them
   const hl=(i,j,text)=>{const k=markSpan(ps,i,Math.min(j+2,ps.length-1),text);if(k.length)k.forEach(x=>ps[x].classList.add('cdp'));else for(let x=i;x<=j;x++)ps[x].classList.add('cd')};
   const find=(k,from)=>{let first=-1;for(let i=from;i<N.length;i++)if(N[i].includes(k)){if(!PAGE||PG[i]===PAGE)return i;if(first<0)first=i}return first};
-  S.rows.filter(r=>r.doc===RD.doc&&r.text).sort((a,b)=>(a.num||0)-(b.num||0)).forEach(r=>{
-    const t=nws(r.text);if(t.length<12)return;PAGE=String(r.page||'').split(/[–-]/)[0].trim();
+  const MISS=[];
+  S.rows.filter(r=>r.doc===RD.doc&&r.text).sort((a,b)=>(a.num||0)-(b.num||0)).forEach(r=>{try{if(!mark1(r))MISS.push(r)}catch(e){console.error('markCoded',r.num,e);MISS.push(r)}});
+  function mark1(r){
+    const t=nws(r.text);if(t.length<12)return true;PAGE=String(r.page||'').split(/[–-]/)[0].trim();
     if(r.pi!=null&&N[r.pi]!=null){const i=r.pi,j=Math.min(Math.max(r.pj||i,i),N.length-1);
       // trust the paragraph position saved at coding time when the document is unchanged, or when the text overlaps those paragraphs
       const blk=N.slice(i,j+1).join(' '),pieces=[t.slice(0,14),t.slice(-14),t.slice(Math.floor(t.length/2)-7,Math.floor(t.length/2)+7)];
       if(r.pn===N.length||pieces.some(x=>x.length>=8&&blk.includes(x))||N.slice(i,j+1).some(x=>x.length>=14&&t.includes(x.slice(0,14)))){
         // saved position: use it only if the coded text is really there (paragraphs may have been deleted or re-added since)
-        const k=markSpan(ps,i,Math.min(j+2,ps.length-1),r.text);if(k.length){k.forEach(x=>ps[x].classList.add('cdp'));addTag(r,ps[Math.min(...k)]);MARKED.push(Math.max(...k));return}}}
+        const k=markSpan(ps,i,Math.min(j+2,ps.length-1),r.text);if(k.length){k.forEach(x=>ps[x].classList.add('cdp'));addTag(r,ps[Math.min(...k)]);MARKED.push(Math.max(...k));return true}}}
     // long anchors first (start, then end); a 14-letter start is too short to trust before the end has been tried
     let i=-1;for(const L of [40,24]){i=find(t.slice(0,L),0);if(i>=0)break}
     if(i<0){for(const L of [40,24]){const j=find(t.slice(-L),0);if(j>=0){i=j;break}}}
     if(i<0)i=find(t.slice(0,14),0);
     if(i<0){// last resort: the paragraph that shares most of the coded words (a second transcription of the same page can differ in a few words)
       const W=new Set(t.split(' ').filter(w=>w.length>2));if(W.size>=6){let best=-1,bs=0;N.forEach((n,x)=>{if(!n)return;const ws=new Set(n.split(' '));let c=0;W.forEach(w=>{if(ws.has(w))c++});const sc=c/W.size;if(sc>bs){bs=sc;best=x}});if(bs>=0.6)i=best}}
-    if(i<0)return;
+    // text not found, but the document has not changed since the row was coded: colour the paragraphs saved with the row
+    if(i<0&&r.pi!=null&&r.pn===N.length&&ps[r.pi]){const j=Math.min(Math.max(r.pj||r.pi,r.pi),ps.length-1);for(let x=r.pi;x<=j;x++)ps[x].classList.add('cd');addTag(r,ps[r.pi]);MARKED.push(j);return true}
+    if(i<0)return false;
     let j=i;for(const L of [40,24]){const e=find(t.slice(-L),i);if(e>=0){j=e;break}}
     if(j-i>25)j=i;
     hl(i,j,r.text);
-    addTag(r,ps[i]);MARKED.push(j);
-  });
+    addTag(r,ps[i]);MARKED.push(j);return true;
+  }
   const b=$('rdLast');if(b)b.style.display=MARKED.length?'':'none';
+  // rows of this document whose text could not be found in the reader: list them, so a saved row never looks like a lost one
+  const m=$('rdMiss');if(m)m.innerHTML=MISS.length?`<span class="xs" style="color:#b26a00">⚠ ${MISS.length} שורות שמורות מהמסמך לא נמצאו בטקסט שבקורא: ${MISS.slice(-12).map(r=>`<a href="#" onclick="editRow('${r.id}');return false">#${r.num||''}</a>`).join(' ')}</span>`:'';
 }
 // wraps the coded text inside paragraphs i..j in <mark>; returns the indexes of the paragraphs it touched ([] = not found)
 function markSpan(ps,i,j,text){
@@ -942,11 +965,24 @@ function shotOpen(){
   <div class="lbl">ספר</div><div class="row"><select id="shDoc" class="grow"><option value="">— ספר חדש —</option>${S.docs.map(d=>`<option value="${d.id}"${d.id===cur?' selected':''}>${esc(docOpt(d.id))}</option>`).join('')}</select></div>
   <div class="lbl">שם הספר (אם חדש)</div><input type="text" id="shTitle" placeholder="שם הספר — מחבר">
   <div class="lbl">מספר העמוד הראשון בצילום (לא חובה — אם לא מופיע בצילום)</div><input type="text" id="shPage" style="width:120px">
-  <div id="shotZone" tabindex="0" style="margin-top:10px;border:2px dashed var(--bd);border-radius:10px;padding:18px;text-align:center" class="sm">הדבק כאן צילום מסך (Ctrl+V)<br><label class="btn s" style="margin-top:8px"><input type="file" accept="image/*" multiple style="display:none" onchange="shotRun(this.files)">או בחר קבצים</label></div>
+  <div id="shotZone" tabindex="0" style="margin-top:10px;border:2px dashed var(--bd);border-radius:10px;padding:18px;text-align:center" class="sm">הדבק כאן צילומי מסך (Ctrl+V), אחד אחרי השני — כולם נאספים כאן, ואז לוחצים "תמלל"<br><label class="btn s" style="margin-top:8px"><input type="file" accept="image/*" multiple style="display:none" onchange="shotAdd(this.files);this.value=''">או בחר קבצים</label><div id="shTray"></div></div>
   <div id="shStatus" class="sm" style="margin-top:8px"></div>`);
+  SHOTQ.forEach(x=>{try{URL.revokeObjectURL(x.url)}catch(e){}});SHOTQ=[];
   setTimeout(()=>{const z=$('shotZone');if(z)z.focus()},50);
 }
-document.addEventListener('paste',e=>{if(!$('shotZone')||!$('m2').classList.contains('open'))return;const f=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){e.preventDefault();shotRun(f.slice(0,1))}});
+// screenshots wait in a tray until "תמלל": several can be pasted one after another, in order
+let SHOTQ=[];
+async function shotAdd(files){
+  let dup=0;for(const f of [...files]){if(!f||!String(f.type).startsWith('image/'))continue;const h=await imgHash(f);if(SHOTQ.some(x=>x.h===h)){dup++;continue}SHOTQ.push({f,h,url:URL.createObjectURL(f)})}
+  drawTray();if(dup)toast(dup>1?`${dup} צילומים כבר נמצאים ברשימה`:'הצילום הזה כבר נמצא ברשימה');
+}
+function shotDel(i){const x=SHOTQ.splice(i,1)[0];if(x)try{URL.revokeObjectURL(x.url)}catch(e){}drawTray()}
+function drawTray(){const t=$('shTray');if(!t)return;
+  t.innerHTML=SHOTQ.length?`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px">${SHOTQ.map((x,i)=>`<div style="position:relative;width:92px"><img src="${x.url}" style="width:92px;height:120px;object-fit:cover;object-position:top;border:1px solid var(--bd);border-radius:6px"><div class="xs mu">${i+1}</div><button class="btn t" title="הסר" style="position:absolute;top:2px;left:2px;padding:0 6px;background:#fff" onclick="shotDel(${i})">✕</button></div>`).join('')}</div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn g" onclick="shotGo()">תמלל והוסף לקורא (${SHOTQ.length} ${SHOTQ.length===1?'צילום':'צילומים'})</button><button class="btn t" onclick="SHOTQ.forEach(x=>URL.revokeObjectURL(x.url));SHOTQ=[];drawTray()">נקה</button></div>`:''}
+async function shotGo(){if(!SHOTQ.length||SHOTBUSY)return;const a=SHOTQ.map(x=>x.f);await shotRun(a);if(!$('m2').classList.contains('open')){SHOTQ.forEach(x=>{try{URL.revokeObjectURL(x.url)}catch(e){}});SHOTQ=[]}else drawTray()}
+// one image per paste (a single paste can carry the same picture twice, in two formats); more pastes add more images to the tray
+document.addEventListener('paste',e=>{if(!$('shotZone')||!$('m2').classList.contains('open'))return;const f=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(f.length){e.preventDefault();shotAdd(f.slice(0,1))}});
 async function imgHash(f){try{const b=await crypto.subtle.digest('SHA-1',await f.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return f.size+':'+f.type}}
 const SHOTSEEN={};
 let SHOTBUSY=false;
@@ -1333,7 +1369,7 @@ async function applyImport(P){
 }
 // ═════════════ init ═════════════
 async function boot(){
-  await idb.open();
+  await idb.open();await loadQIdb();
   const c=await idb.get('data');if(c){TABLES.forEach(t=>S[t]=c[t]||[]);rdExtract();indexAll()}
   syncLabel();
   const h=location.hash.match(/^#add\?(.*)$/);
